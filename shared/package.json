@@ -1,0 +1,12 @@
+{
+  "name": "@barrett/shared",
+  "version": "1.0.0",
+  "description": "Shared TypeScript types for Barrett Financial Group Analytics Portal",
+  "main": "src/types/index.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}

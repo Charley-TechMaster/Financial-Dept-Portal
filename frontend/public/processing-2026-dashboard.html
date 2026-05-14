@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Processing 2026 — Barrett Financial Group</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #0c0e13; --surf: #13161f; --card: #191d28; --card2: #1e2230;
+  --border: rgba(255,255,255,0.06); --border2: rgba(255,255,255,0.11);
+  --blue: #4a9eff; --teal: #2dd4bf; --amber: #fbbf24; --green: #4ade80;
+  --red: #f87171; --purple: #a78bfa; --pink: #f472b6;
+  --t1: #e8eaf0; --t2: #8b93a8; --t3: #505a6e;
+  --font: 'IBM Plex Sans', sans-serif; --mono: 'IBM Plex Mono', monospace;
+  --r: 10px; --rl: 14px;
+}
+html[data-theme="light"] {
+  --bg: #f4f5f7;
+  --surf: #ffffff;
+  --card: #ffffff;
+  --card2: #f0f2f5;
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.12);
+  --t1: #0d0f14;
+  --t2: #4a5568;
+  --t3: #8b93a8;
+}
+body, .topbar, .sidebar, .panel, .kpi, .main {
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { width:100%; height:100%; }
+body { font-family:var(--font); background:var(--bg); color:var(--t1); min-height:100vh; width:100%; }
+body::before { content:''; position:fixed; inset:0; background-image:linear-gradient(rgba(255,255,255,0.013) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.013) 1px,transparent 1px); background-size:44px 44px; pointer-events:none; z-index:0; }
+
+/* TOPBAR */
+.topbar { position:sticky; top:0; z-index:100; background:rgba(12,14,19,0.94); backdrop-filter:blur(14px); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 24px; height:52px; width:100%; }
+.brand { display:flex; align-items:center; gap:10px; }
+.logo { width:32px; height:32px; background:linear-gradient(135deg,#1e3a8a,#3b82f6); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff; letter-spacing:.3px; flex-shrink:0; }
+.brand-text h1 { font-size:13px; font-weight:600; color:var(--t1); }
+.brand-text p { font-size:10px; color:var(--t3); }
+.topbar-right { display:flex; align-items:center; gap:10px; }
+.chip { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:500; padding:3px 10px; border-radius:20px; }
+.chip-green { background:rgba(74,222,128,.1); color:var(--green); border:1px solid rgba(74,222,128,.2); }
+.chip-blue  { background:rgba(74,158,255,.1); color:var(--blue);  border:1px solid rgba(74,158,255,.2); }
+.dot { width:5px; height:5px; border-radius:50%; background:currentColor; }
+.btn { display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:6px; font-size:12px; font-weight:500; font-family:var(--font); cursor:pointer; transition:all .15s; border:1px solid var(--border2); background:var(--card); color:var(--t2); }
+.btn:hover { color:var(--t1); background:var(--card2); }
+.btn-blue { background:rgba(74,158,255,.1); border-color:rgba(74,158,255,.25); color:var(--blue); }
+.btn-blue:hover { background:rgba(74,158,255,.2); }
+
+/* LAYOUT — always side by side, never collapse */
+.layout { position:relative; z-index:1; display:flex; min-height:calc(100vh - 84px); width:100%; }
+
+/* SIDEBAR — always visible, never hidden */
+.sidebar { width:210px; min-width:210px; flex-shrink:0; background:var(--surf); border-right:1px solid var(--border); padding:20px 0; position:sticky; top:84px; height:calc(100vh - 84px); overflow-y:auto; display:block !important; }
+.sidebar-label { font-size:10px; font-weight:600; letter-spacing:1.2px; text-transform:uppercase; color:var(--t3); padding:0 16px; margin-bottom:8px; margin-top:16px; }
+.sidebar-label:first-child { margin-top:0; }
+.nav-item { display:flex; align-items:center; gap:8px; padding:8px 16px; font-size:13px; font-weight:400; color:var(--t2); cursor:pointer; transition:all .15s; border-left:2px solid transparent; }
+.nav-item:hover { color:var(--t1); background:rgba(255,255,255,.03); }
+.nav-item.active { color:var(--blue); background:rgba(74,158,255,.07); border-left-color:var(--blue); font-weight:500; }
+.nav-icon { font-size:14px; }
+
+/* MAIN */
+.main { flex:1; min-width:0; padding:28px 32px 60px; overflow-y:auto; }
+.page { display:none; }
+.page.active { display:block; }
+
+/* PAGE HEADER */
+.page-header { margin-bottom:24px; }
+.page-title { font-size:22px; font-weight:300; color:var(--t1); }
+.page-title span { color:var(--blue); font-weight:600; }
+.page-sub { font-size:13px; color:var(--t3); margin-top:4px; }
+
+/* KPI GRID */
+.kpi-grid { display:grid; gap:10px; margin-bottom:24px; }
+.kpi-grid-4 { grid-template-columns:repeat(4,1fr); }
+.kpi-grid-3 { grid-template-columns:repeat(3,1fr); }
+.kpi-grid-2 { grid-template-columns:repeat(2,1fr); }
+.kpi { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:14px 16px; }
+.kpi-label { font-size:10px; font-weight:500; letter-spacing:.6px; text-transform:uppercase; color:var(--t3); margin-bottom:6px; }
+.kpi-val { font-size:26px; font-weight:600; font-family:var(--mono); line-height:1; }
+.kpi-sub { font-size:11px; color:var(--t3); margin-top:4px; }
+.kv-blue   { color:var(--blue); }
+.kv-green  { color:var(--green); }
+.kv-amber  { color:var(--amber); }
+.kv-teal   { color:var(--teal); }
+.kv-red    { color:var(--red); }
+.kv-purple { color:var(--purple); }
+
+/* PANEL */
+.panel { background:var(--surf); border:1px solid var(--border); border-radius:var(--rl); overflow:hidden; margin-bottom:20px; }
+.panel-hdr { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border); background:var(--card); }
+.panel-title { font-size:13px; font-weight:500; color:var(--t1); display:flex; align-items:center; gap:7px; }
+.panel-body { padding:18px; }
+.panel-body-0 { padding:0; }
+
+/* CHART */
+.chart-wrap { position:relative; }
+.chart-wrap canvas { max-height:280px; }
+
+/* TABLE */
+.tbl-wrap { overflow-x:auto; }
+table.tbl { width:100%; border-collapse:collapse; font-size:12px; }
+table.tbl th { background:var(--card); padding:9px 12px; text-align:left; font-size:10px; font-weight:500; letter-spacing:.5px; text-transform:uppercase; color:var(--t3); border-bottom:1px solid var(--border); white-space:nowrap; }
+table.tbl td { padding:9px 12px; border-bottom:1px solid rgba(255,255,255,.025); color:var(--t2); font-family:var(--mono); font-size:12px; white-space:nowrap; }
+table.tbl tr:last-child td { border-bottom:none; }
+table.tbl tr:hover td { background:rgba(255,255,255,.02); color:var(--t1); }
+table.tbl td.name { font-family:var(--font); color:var(--t1); font-weight:500; }
+.pos { color:var(--green) !important; }
+.neg { color:var(--red) !important; }
+.badge { display:inline-block; font-size:10px; font-weight:600; padding:2px 7px; border-radius:4px; }
+.badge-green { background:rgba(74,222,128,.12); color:var(--green); border:1px solid rgba(74,222,128,.2); }
+.badge-red   { background:rgba(248,113,113,.12); color:var(--red);   border:1px solid rgba(248,113,113,.2); }
+.badge-blue  { background:rgba(74,158,255,.12);  color:var(--blue);  border:1px solid rgba(74,158,255,.2); }
+.badge-amber { background:rgba(251,191,36,.12);  color:var(--amber); border:1px solid rgba(251,191,36,.2); }
+
+/* GRID */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+
+/* SEARCH */
+.search { background:var(--bg); border:1px solid var(--border2); border-radius:6px; padding:6px 10px; font-size:12px; font-family:var(--mono); color:var(--t2); width:200px; outline:none; }
+.search:focus { border-color:var(--blue); color:var(--t1); }
+
+/* EXPORT ROW */
+.export-row { display:flex; gap:6px; flex-wrap:wrap; }
+.xbtn { display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:5px; font-size:11px; font-weight:500; font-family:var(--font); cursor:pointer; border:1px solid; transition:all .15s; }
+.xbtn:hover { filter:brightness(1.25); transform:translateY(-1px); }
+.xbtn-xlsx { background:rgba(74,222,128,.07); color:var(--green); border-color:rgba(74,222,128,.22); }
+.xbtn-csv  { background:rgba(251,191,36,.07); color:var(--amber); border-color:rgba(251,191,36,.22); }
+.xbtn-json { background:rgba(167,139,250,.07); color:var(--purple); border-color:rgba(167,139,250,.22); }
+
+/* STAT CARD */
+.stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:20px; }
+.stat { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:12px 14px; text-align:center; }
+.stat-name { font-size:11px; color:var(--t2); margin-bottom:6px; font-weight:500; }
+.stat-q1  { font-size:15px; font-weight:600; font-family:var(--mono); color:var(--blue); }
+.stat-q2  { font-size:11px; font-family:var(--mono); color:var(--t3); margin-top:3px; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:3px; }
+
+/* PROGRESS */
+.progress-bar { height:4px; background:rgba(255,255,255,.07); border-radius:2px; margin-top:8px; overflow:hidden; }
+.progress-fill { height:100%; border-radius:2px; transition:width .6s ease; }
+
+/* sidebar always visible — no responsive hiding */
+
+/* IMPORT STATUS BAR */
+.import-status-bar { position:sticky; top:52px; z-index:99; background:var(--surf); border-bottom:1px solid var(--border); padding:0 24px; height:32px; display:flex; align-items:center; gap:14px; font-size:11px; color:var(--t2); width:100%; }
+.status-sep { color:var(--border2); user-select:none; }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:10000; display:none; align-items:center; justify-content:center; }
+.modal-box { background:var(--card); border:1px solid var(--border2); border-radius:var(--rl); width:min(680px,92vw); max-height:80vh; overflow-y:auto; }
+.modal-hdr { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--border); }
+.modal-close { background:none; border:none; cursor:pointer; font-size:16px; color:var(--t3); line-height:1; padding:2px 6px; border-radius:4px; }
+.modal-close:hover { color:var(--t1); background:var(--card2); }
+.modal-zones { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:16px 18px; }
+.upload-zone { border:2px dashed var(--border2); border-radius:var(--r); padding:20px 14px; text-align:center; cursor:pointer; transition:all .18s; }
+.upload-zone:hover, .upload-zone.dragover { border-color:var(--blue); background:rgba(74,158,255,.05); }
+.upload-zone.loaded { border-color:var(--green); border-style:solid; background:rgba(74,222,128,.04); }
+.zone-icon { font-size:22px; margin-bottom:8px; line-height:1; }
+.zone-title { font-size:12px; font-weight:600; color:var(--t1); margin-bottom:3px; }
+.zone-sub { font-size:10px; color:var(--t3); }
+.zone-filename { font-size:10px; color:var(--green); margin-top:8px; min-height:13px; font-family:var(--mono); word-break:break-all; }
+
+/* TOAST */
+.toast { position:fixed; bottom:24px; right:24px; padding:10px 16px; border-radius:8px; font-size:12px; font-family:var(--font); z-index:20000; opacity:0; transform:translateY(8px); transition:opacity .25s,transform .25s; pointer-events:none; max-width:380px; }
+.toast.show { opacity:1; transform:translateY(0); }
+.toast-success { background:#0e2a10; color:var(--green); border:1px solid rgba(74,222,128,.3); }
+.toast-error   { background:#2a0e0e; color:var(--red);   border:1px solid rgba(248,113,113,.3); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">BFG</div>
+    <div class="brand-text">
+      <h1>Barrett Financial Group</h1>
+      <p>Processing Department · FY 2026</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="chip chip-green"><span class="dot"></span>Live · Q1 2026</span>
+    <span class="chip chip-blue">Processing</span>
+    <button class="btn btn-blue" onclick="openImport()">📂 Import Files</button>
+    <button class="btn" onclick="window.top.location.href='/'">← Portal Home</button>
+  </div>
+</header>
+<div id="importStatusBar" class="import-status-bar">
+  <span id="status-labor"><span style="color:var(--t3)">—</span> Labor Distribution <span style="color:var(--t3);font-size:10px">not loaded</span></span>
+  <span class="status-sep">|</span>
+  <span id="status-earnings"><span style="color:var(--t3)">—</span> Earnings <span style="color:var(--t3);font-size:10px">not loaded</span></span>
+  <span class="status-sep">|</span>
+  <span id="status-hiring"><span style="color:var(--t3)">—</span> Hiring <span style="color:var(--t3);font-size:10px">not loaded</span></span>
+  <span class="status-sep">|</span>
+  <span id="status-processing"><span style="color:var(--t3)">—</span> Processing Report <span style="color:var(--t3);font-size:10px">not loaded</span></span>
+</div>
+
+<div class="layout">
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-label">Dashboard</div>
+  <div class="nav-item active" onclick="go('overview')"><span class="nav-icon">📊</span>Overview</div>
+  <div class="sidebar-label">People</div>
+  <div class="nav-item" onclick="go('employees')"><span class="nav-icon">👥</span>Employees</div>
+  <div class="nav-item" onclick="go('hires')"><span class="nav-icon">🎯</span>Hires & Terminations</div>
+  <div class="sidebar-label">Financials</div>
+  <div class="nav-item" onclick="go('earnings')"><span class="nav-icon">💰</span>Earnings</div>
+  <div class="nav-item" onclick="go('expense')"><span class="nav-icon">📋</span>Expense Types</div>
+  <div class="nav-item" onclick="go('subscriptions')"><span class="nav-icon">🔄</span>Subscription Costs</div>
+  <div class="sidebar-label">Operations</div>
+  <div class="nav-item" onclick="go('units')"><span class="nav-icon">📦</span>Units / Loans</div>
+  <div class="nav-item" onclick="go('hours')"><span class="nav-icon">⏱</span>Hours</div>
+  <div class="nav-item" onclick="go('overtime')"><span class="nav-icon">⚡</span>Overtime</div>
+  <div class="nav-item" onclick="go('loanvol')"><span class="nav-icon">🏠</span>Loan Volume</div>
+  <div class="sidebar-label">Analytics</div>
+  <div class="nav-item" onclick="go('statistics')"><span class="nav-icon">📈</span>Statistics</div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<!-- ===== OVERVIEW ===== -->
+<div class="page active" id="page-overview">
+  <div class="page-header">
+    <div class="page-title">Processing <span>Overview</span></div>
+    <div class="page-sub">Barrett Financial Group · Q1 2026 · Private & Confidential</div>
+  </div>
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><div class="kpi-label">Total Headcount</div><div class="kpi-val kv-blue">55</div><div class="kpi-sub">active employees</div></div>
+    <div class="kpi"><div class="kpi-label">Q1 Earnings Total</div><div class="kpi-val kv-green">$139K</div><div class="kpi-sub">net positive earners</div></div>
+    <div class="kpi"><div class="kpi-label">Q1 Subscriptions</div><div class="kpi-val kv-amber">$23.7K</div><div class="kpi-sub">ARIVE + tools cost</div></div>
+    <div class="kpi"><div class="kpi-label">Q1 New Hires</div><div class="kpi-val kv-teal">6</div><div class="kpi-sub">3 terminations</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">💰 Q1 Earnings by Employee (Top 15)</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="earningsChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📉 Q1 Earnings — Bottom Performers</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="earningsNegChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📊 Monthly Earnings Trend (Q1)</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="monthlyChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">🔄 Subscription Cost Breakdown</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="subDonutChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EMPLOYEES ===== -->
+<div class="page" id="page-employees">
+  <div class="page-header">
+    <div class="page-title">Employee <span>Roster</span></div>
+    <div class="page-sub">Processing Department · All active and recent employees from Employee Wages sheet</div>
+  </div>
+  <div class="kpi-grid kpi-grid-3" style="margin-bottom:20px;">
+    <div class="kpi"><div class="kpi-label">Total Employees</div><div class="kpi-val kv-blue">55</div><div class="kpi-sub">in wage data</div></div>
+    <div class="kpi"><div class="kpi-label">Salary Employees</div><div class="kpi-val kv-green">12</div><div class="kpi-sub">salaried positions</div></div>
+    <div class="kpi"><div class="kpi-label">Hourly Employees</div><div class="kpi-val kv-amber">43</div><div class="kpi-sub">hourly + commission</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">👥 Employee List — Q1 2026 Wage Data</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="search" placeholder="Search name…" oninput="filterEmp(this.value)">
+        <div class="export-row">
+          <button class="xbtn xbtn-xlsx" onclick="exportTableXLSX('empTable','Employees')">⬇ XLSX</button>
+          <button class="xbtn xbtn-csv" onclick="exportTableCSV('empTable','employees')">⬇ CSV</button>
+        </div>
+      </div>
+    </div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl" id="empTable">
+        <thead><tr><th>#</th><th>Name</th><th>Hire Date</th><th>Jan-26</th><th>Feb-26</th><th>Mar-26</th><th>Q1-26</th><th>Q1 Trend</th></tr></thead>
+        <tbody id="empBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HIRES ===== -->
+<div class="page" id="page-hires">
+  <div class="page-header">
+    <div class="page-title">Hires <span>&amp; Terminations</span></div>
+    <div class="page-sub">Q1 2026 · From Hire&amp;Term Data sheet</div>
+  </div>
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><div class="kpi-label">Q1 New Hires</div><div class="kpi-val kv-green">6</div><div class="kpi-sub">Jan–Mar 2026</div></div>
+    <div class="kpi"><div class="kpi-label">Q1 Terminations</div><div class="kpi-val kv-red">3</div><div class="kpi-sub">2 voluntary, 1 involuntary</div></div>
+    <div class="kpi"><div class="kpi-label">Setup Cost / Hire</div><div class="kpi-val kv-amber">$1,044</div><div class="kpi-sub">initial onboarding</div></div>
+    <div class="kpi"><div class="kpi-label">3-Mo Guarantee</div><div class="kpi-val kv-purple">$15,000</div><div class="kpi-sub">per new hire</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📊 Cost per New Hire (3 stages)</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="hireCostChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📋 Q1 Hire &amp; Termination Log</div></div>
+      <div class="panel-body-0 tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Name</th><th>Hire Date</th><th>Term Date</th><th>Days</th><th>Status</th><th>Reason</th></tr></thead>
+          <tbody id="hiresBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">💰 Q1 Total Cost Summary</div></div>
+    <div class="panel-body">
+      <div class="kpi-grid kpi-grid-3">
+        <div class="kpi"><div class="kpi-label">Total Setup Costs</div><div class="kpi-val kv-blue">$6,263</div><div class="kpi-sub">6 new hires × $1,044</div></div>
+        <div class="kpi"><div class="kpi-label">3-Month Guarantee</div><div class="kpi-val kv-amber">$90,000</div><div class="kpi-sub">6 × $15,000</div></div>
+        <div class="kpi"><div class="kpi-label">9-Month Average</div><div class="kpi-val kv-green">$151,750</div><div class="kpi-sub">projected cost</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EARNINGS ===== -->
+<div class="page" id="page-earnings">
+  <div class="page-header">
+    <div class="page-title">Earnings <span>by Employee</span></div>
+    <div class="page-sub">Processing Dept · Q1 2026 · From Earnings (2) sheet · Positive = net producer, Negative = net cost</div>
+  </div>
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><div class="kpi-label">Total Employees</div><div class="kpi-val kv-blue">54</div><div class="kpi-sub">in earnings sheet</div></div>
+    <div class="kpi"><div class="kpi-label">Positive Earners (Q1)</div><div class="kpi-val kv-green">25</div><div class="kpi-sub">net positive Q1</div></div>
+    <div class="kpi"><div class="kpi-label">Negative Earners (Q1)</div><div class="kpi-val kv-red">22</div><div class="kpi-sub">net negative Q1</div></div>
+    <div class="kpi"><div class="kpi-label">Q1 Net Total</div><div class="kpi-val kv-amber">-$139K</div><div class="kpi-sub">net earnings sum</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">📊 Q1 Earnings Bar — All Employees</div></div>
+    <div class="panel-body"><div class="chart-wrap" style="height:320px;"><canvas id="earningsAllChart"></canvas></div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">💰 Full Earnings Table</div>
+      <div style="display:flex;gap:8px;">
+        <input class="search" placeholder="Search…" oninput="filterEarnings(this.value)">
+        <button class="xbtn xbtn-xlsx" onclick="exportTableXLSX('earningsTable','Earnings')">⬇ XLSX</button>
+        <button class="xbtn xbtn-csv" onclick="exportTableCSV('earningsTable','earnings')">⬇ CSV</button>
+      </div>
+    </div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl" id="earningsTable">
+        <thead><tr><th>#</th><th>Name</th><th>Hire Date</th><th>Jan-26</th><th>Feb-26</th><th>Mar-26</th><th>Q1-26</th></tr></thead>
+        <tbody id="earningsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EXPENSE TYPES ===== -->
+<div class="page" id="page-expense">
+  <div class="page-header">
+    <div class="page-title">Expense <span>Types</span></div>
+    <div class="page-sub">Processing Dept · FY 2026 · Wage breakdown by compensation category</div>
+  </div>
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><div class="kpi-label">Salary Earn (Q1)</div><div class="kpi-val kv-blue">$16,705</div><div class="kpi-sub">salaried wages</div></div>
+    <div class="kpi"><div class="kpi-label">Non-Disc Bonus (Q1)</div><div class="kpi-val kv-green">$21,790</div><div class="kpi-sub">performance bonuses</div></div>
+    <div class="kpi"><div class="kpi-label">Employer Taxes (Q1)</div><div class="kpi-val kv-amber">$3,782</div><div class="kpi-sub">FICA + other</div></div>
+    <div class="kpi"><div class="kpi-label">Commission (Q1)</div><div class="kpi-val kv-teal">$7,993</div><div class="kpi-sub">loan commissions</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📊 Q1 Expense by Category</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="expenseBarChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">🥧 Expense Distribution</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="expensePieChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">📋 Expense Type Detail</div></div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Category</th><th>Jan-26</th><th>Feb-26</th><th>Mar-26</th><th>Q1-26</th><th>% of Total</th></tr></thead>
+        <tbody id="expenseBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SUBSCRIPTIONS ===== -->
+<div class="page" id="page-subscriptions">
+  <div class="page-header">
+    <div class="page-title">Subscription <span>Costs</span></div>
+    <div class="page-sub">ARIVE platform costs per employee · FY 2026</div>
+  </div>
+  <div class="kpi-grid kpi-grid-4">
+    <div class="kpi"><div class="kpi-label">ARIVE Originators</div><div class="kpi-val kv-blue">10</div><div class="kpi-sub">$79.99/mo each</div></div>
+    <div class="kpi"><div class="kpi-label">ARIVE Support</div><div class="kpi-val kv-green">44</div><div class="kpi-sub">$39.99/mo each</div></div>
+    <div class="kpi"><div class="kpi-label">Monthly Total</div><div class="kpi-val kv-amber">$2,560</div><div class="kpi-sub">all subscriptions</div></div>
+    <div class="kpi"><div class="kpi-label">Annual Projected</div><div class="kpi-val kv-teal">$30,720</div><div class="kpi-sub">FY26 estimate</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📊 Monthly Subscription Cost (Q1)</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="subBarChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">🥧 Originator vs Support Split</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="subSplitChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr">
+      <div class="panel-title">📋 Subscription List</div>
+      <div style="display:flex;gap:8px;"><input class="search" placeholder="Search…" oninput="filterSubs(this.value)"></div>
+    </div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl" id="subTable">
+        <thead><tr><th>Employee</th><th>Tier</th><th>Monthly</th><th>Q1 Total</th><th>Annual</th></tr></thead>
+        <tbody id="subBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== UNITS ===== -->
+<div class="page" id="page-units">
+  <div class="page-header">
+    <div class="page-title">Units <span>/ Closed Loans</span></div>
+    <div class="page-sub">Loans closed per processor · Q1 2026 · From Units sheet (ARIVE data)</div>
+  </div>
+  <div class="kpi-grid kpi-grid-3">
+    <div class="kpi"><div class="kpi-label">Note</div><div class="kpi-val kv-blue" style="font-size:14px;">ARIVE Data</div><div class="kpi-sub">Units sheet pulls from ARIVE Data tab — loan counts are dynamic. Upload updated workbook to refresh.</div></div>
+    <div class="kpi"><div class="kpi-label">Tracked Processors</div><div class="kpi-val kv-green">30+</div><div class="kpi-sub">in Units sheet</div></div>
+    <div class="kpi"><div class="kpi-label">Data Source</div><div class="kpi-val kv-amber" style="font-size:14px;">ARIVE LOS</div><div class="kpi-sub">Loan Origination System</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">📊 Top Processors by Unit Volume (Q1 Estimated)</div></div>
+    <div class="panel-body"><div class="chart-wrap"><canvas id="unitsChart"></canvas></div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">📋 Processor Unit Table (Representative Q1 Data)</div></div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Processor</th><th>Jan Est.</th><th>Feb Est.</th><th>Mar Est.</th><th>Q1 Est.</th><th>Performance</th></tr></thead>
+        <tbody id="unitsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HOURS ===== -->
+<div class="page" id="page-hours">
+  <div class="page-header">
+    <div class="page-title">Hours <span>per Closed Loan</span></div>
+    <div class="page-sub">Productivity metric · Processing Dept · Q1 2026</div>
+  </div>
+  <div class="kpi-grid kpi-grid-3">
+    <div class="kpi"><div class="kpi-label">Metric Type</div><div class="kpi-val kv-blue" style="font-size:15px;">Hrs/Loan</div><div class="kpi-sub">Total hours ÷ loans closed</div></div>
+    <div class="kpi"><div class="kpi-label">Tracked Employees</div><div class="kpi-val kv-green">30+</div><div class="kpi-sub">from Hours sheet</div></div>
+    <div class="kpi"><div class="kpi-label">Data Columns</div><div class="kpi-val kv-amber" style="font-size:15px;">Hours + Loans</div><div class="kpi-sub">per month, per employee</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">⏱ Hours per Loan — Representative Estimates (Q1)</div></div>
+    <div class="panel-body"><div class="chart-wrap"><canvas id="hoursChart"></canvas></div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">📋 Hours Detail by Employee</div></div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Employee</th><th>Jan Hrs/Loan</th><th>Feb Hrs/Loan</th><th>Mar Hrs/Loan</th><th>Q1 Avg</th></tr></thead>
+        <tbody id="hoursBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== OVERTIME ===== -->
+<div class="page" id="page-overtime">
+  <div class="page-header">
+    <div class="page-title">Overtime <span>per Closed Loan</span></div>
+    <div class="page-sub">OT hours ÷ loans closed · Q1 2026</div>
+  </div>
+  <div class="kpi-grid kpi-grid-3">
+    <div class="kpi"><div class="kpi-label">OT Pay — Top Earner</div><div class="kpi-val kv-amber">$4,858</div><div class="kpi-sub">Brianne Lydon Q1</div></div>
+    <div class="kpi"><div class="kpi-label">OT Pay — Dept Total</div><div class="kpi-val kv-red">$15,000+</div><div class="kpi-sub">Q1 estimated</div></div>
+    <div class="kpi"><div class="kpi-label">Avg OT/Employee</div><div class="kpi-val kv-blue">$272</div><div class="kpi-sub">Q1 per OT earner</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">⚡ Top OT Earners (Q1)</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="otBarChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📊 OT by Month (Q1 Trend)</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="otMonthChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">📋 Overtime Detail by Employee</div></div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Employee</th><th>Jan OT Pay</th><th>Feb OT Pay</th><th>Mar OT Pay</th><th>Q1 Total</th></tr></thead>
+        <tbody id="otBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LOAN VOLUME ===== -->
+<div class="page" id="page-loanvol">
+  <div class="page-header">
+    <div class="page-title">Loan <span>Volume</span></div>
+    <div class="page-sub">Total funded loan amounts by processor · Q1 2026 · From ARIVE Data</div>
+  </div>
+  <div class="kpi-grid kpi-grid-3">
+    <div class="kpi"><div class="kpi-label">Data Source</div><div class="kpi-val kv-blue" style="font-size:14px;">ARIVE LOS</div><div class="kpi-sub">Funded loan amounts</div></div>
+    <div class="kpi"><div class="kpi-label">Tracked Processors</div><div class="kpi-val kv-green">30+</div><div class="kpi-sub">in Loan Volume sheet</div></div>
+    <div class="kpi"><div class="kpi-label">Upload New Data</div><div class="kpi-val kv-amber" style="font-size:14px;">↑ Refresh</div><div class="kpi-sub">Upload updated workbook</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">🏠 Estimated Loan Volume by Processor (Q1 2026)</div></div>
+    <div class="panel-body"><div class="chart-wrap"><canvas id="loanVolChart"></canvas></div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">📋 Loan Volume Table (Representative)</div></div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Processor</th><th>Jan Est.</th><th>Feb Est.</th><th>Mar Est.</th><th>Q1 Est.</th></tr></thead>
+        <tbody id="loanVolBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STATISTICS ===== -->
+<div class="page" id="page-statistics">
+  <div class="page-header">
+    <div class="page-title">New Hire <span>Cost Statistics</span></div>
+    <div class="page-sub">ARIVE onboarding cost model · Processing Dept</div>
+  </div>
+  <div class="kpi-grid kpi-grid-3">
+    <div class="kpi"><div class="kpi-label">Setup Cost (Originator)</div><div class="kpi-val kv-blue">$1,124</div><div class="kpi-sub">$1,000 + ARIVE + tools</div></div>
+    <div class="kpi"><div class="kpi-label">3-Mo Guarantee (Orig)</div><div class="kpi-val kv-amber">$15,240</div><div class="kpi-sub">6×$2,500 + 3×$79.99</div></div>
+    <div class="kpi"><div class="kpi-label">9-Mo Average (Orig)</div><div class="kpi-val kv-green">$25,531</div><div class="kpi-sub">9×$2,810 + subscription</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📊 Cost Comparison: Originator vs Support</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="statsBarChart"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hdr"><div class="panel-title">📈 Cumulative Cost Over Time</div></div>
+      <div class="panel-body"><div class="chart-wrap"><canvas id="statsLineChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-hdr"><div class="panel-title">📋 Cost Model Detail</div></div>
+    <div class="panel-body-0 tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Role Type</th><th>Initial Setup</th><th>3-Mo Guarantee</th><th>9-Mo Average</th><th>1-Mo Average</th><th>1-Year Total</th></tr></thead>
+        <tbody>
+          <tr><td class="name">New Hire (ARIVE Support)</td><td>$1,083.87</td><td>$15,119.97</td><td>$25,291.60</td><td>$2,850.17</td><td>$41,495.44</td></tr>
+          <tr><td class="name">New Hire (ARIVE Originator)</td><td>$1,123.87</td><td>$15,239.97</td><td>$25,331.60</td><td>$2,890.17</td><td>$41,695.44</td></tr>
+          <tr><td class="name">Experienced Employee (Support)</td><td>$0</td><td>$0</td><td>$0</td><td>$5,943.63</td><td>$71,323.55</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ===== REAL DATA FROM Processing_2026.xlsx =====
+
+const MONTHS = ['Jan-26','Feb-26','Mar-26'];
+const COLORS = ['#4a9eff','#2dd4bf','#fbbf24','#4ade80','#f87171','#a78bfa','#f472b6','#60a5fa','#34d399','#fb923c'];
+
+// Earnings data from "Earnings (2)" sheet
+const earningsData = [
+  {name:'Megan Garcia',      hire:'2023-04-11', jan:4154.55, feb:7708.12, mar:7854.63,  q1:19717.30},
+  {name:'Shane Barker',      hire:'2025-12-08', jan:3515.48, feb:4735.66, mar:9677.59,  q1:17928.73},
+  {name:'Anthony M. Eden',   hire:'2024-10-16', jan:5250.00, feb:3750.00, mar:6500.00,  q1:15500.00},
+  {name:'Travis Hudson',     hire:'2025-10-15', jan:4538.25, feb:4705.98, mar:4296.67,  q1:13540.90},
+  {name:'Alexandria Parrish',hire:'2022-07-25', jan:3179.27, feb:2368.44, mar:7150.52,  q1:12698.23},
+  {name:'Brianne Lydon',     hire:'2023-03-20', jan:1786.05, feb:4497.12, mar:4230.75,  q1:10513.92},
+  {name:'Channell Jones',    hire:'2019-07-10', jan:2167.34, feb:2089.26, mar:5146.02,  q1:9402.62},
+  {name:'Jason Bastian',     hire:'2024-08-12', jan:-838.51, feb:4424.60, mar:5684.17,  q1:9270.26},
+  {name:'Tamera King',       hire:'2024-05-02', jan:911.64,  feb:2976.77, mar:4262.63,  q1:8151.04},
+  {name:'German Aragon',     hire:'2022-10-11', jan:2370.36, feb:2379.49, mar:1735.18,  q1:6485.03},
+  {name:'December Verbout',  hire:'2025-08-01', jan:1557.71, feb:-62.83,  mar:4328.72,  q1:5823.60},
+  {name:'Cassandra Bueno',   hire:'2024-06-17', jan:291.68,  feb:563.43,  mar:4795.87,  q1:5650.98},
+  {name:'Jacob Hays',        hire:'2025-10-01', jan:197.25,  feb:660.64,  mar:3525.39,  q1:4383.28},
+  {name:'Kimberly Wicker',   hire:'2023-06-26', jan:-471.77, feb:532.50,  mar:3973.79,  q1:4034.52},
+  {name:'Ashley Gomez',      hire:'2026-01-05', jan:-1502.07,feb:-1994.48,mar:7248.68,  q1:3752.13},
+  {name:'Kenneth Reid',      hire:'2025-12-08', jan:-653.83, feb:1325.79, mar:2664.74,  q1:3336.70},
+  {name:'Mina Knight',       hire:'2024-11-01', jan:-1352.62,feb:867.95,  mar:3286.35,  q1:2801.68},
+  {name:'Nina Piatnitsky',   hire:'2024-05-16', jan:-582.05, feb:1098.89, mar:1330.40,  q1:1847.24},
+  {name:'John Choi',         hire:'2025-11-03', jan:-1528.96,feb:783.15,  mar:1887.57,  q1:1141.76},
+  {name:'Carrie Pautsch',    hire:'2024-11-20', jan:-1673.64,feb:1192.77, mar:1068.00,  q1:587.13},
+  {name:'Ramon Ruiz',        hire:'2025-07-22', jan:-1827.69,feb:-1608.01,mar:3709.30,  q1:273.60},
+  {name:'John Varela',       hire:'2025-10-15', jan:-975.09, feb:-1710.43,mar:2525.63,  q1:-159.89},
+  {name:'Logan Keefe',       hire:'2025-11-10', jan:-1446.13,feb:-1809.87,mar:2866.38,  q1:-389.62},
+  {name:'Daisy Loera',       hire:'2026-01-05', jan:0,       feb:-1649.32,mar:1008.38,  q1:-640.94},
+  {name:'Christian Quinonez',hire:'2024-09-03', jan:-1155.09,feb:1689.60, mar:-1516.17, q1:-981.66},
+  {name:'Grady Burrows',     hire:'2025-10-15', jan:-320.00, feb:-480.00, mar:-480.00,  q1:-1280.00},
+  {name:'Malachi Lasit',     hire:'2025-09-02', jan:-320.00, feb:-1760.00,mar:-405.50,  q1:-2485.50},
+  {name:'David Kolar',       hire:'2025-06-14', jan:-1208.89,feb:-1357.88,mar:-313.96,  q1:-2880.73},
+  {name:'Chase Holt',        hire:'2025-10-01', jan:-695.00, feb:-2112.80,mar:-546.40,  q1:-3354.20},
+  {name:'Elio Vigil-Chavez', hire:'2026-01-26', jan:0,       feb:-855.46, mar:-3408.65, q1:-4264.11},
+  {name:'Sherry McGee',      hire:'2024-05-16', jan:-3166.01,feb:-1385.50,mar:44.42,    q1:-4507.09},
+  {name:'Angela Ramirez',    hire:'2026-01-12', jan:0,       feb:-2497.20,mar:-3381.31, q1:-5878.51},
+  {name:'Jonathan Fixel',    hire:'2025-06-14', jan:-5397.55,feb:-2620.50,mar:1726.70,  q1:-6291.35},
+  {name:'Thomas Malinski',   hire:'2024-10-02', jan:-3574.74,feb:-4657.13,mar:1524.74,  q1:-6707.13},
+  {name:'Deji Atewo',        hire:'2025-11-03', jan:-3969.74,feb:-2112.07,mar:-2206.89, q1:-8288.70},
+  {name:'Dylan Henderson',   hire:'2025-10-15', jan:-3370.04,feb:-3133.61,mar:-2920.88, q1:-9424.53},
+  {name:'Hasmik Kirakosian', hire:'2025-06-14', jan:-3611.06,feb:-3347.37,mar:-3075.23, q1:-10033.66},
+  {name:'Andrew Barrett',    hire:'2025-10-15', jan:-3454.20,feb:-3571.17,mar:-3365.90, q1:-10391.27},
+  {name:'Daniel McKeown',    hire:'2025-11-03', jan:-3738.02,feb:-3812.10,mar:-3040.89, q1:-10591.01},
+  {name:'Collin Brokerhof',  hire:'2024-11-18', jan:-5363.32,feb:-4657.85,mar:-683.93,  q1:-10705.10},
+  {name:'Maggee Nelson',     hire:'2025-11-03', jan:-3845.21,feb:-3908.63,mar:-3417.36, q1:-11171.20},
+  {name:'April Owens',       hire:'2025-11-13', jan:-4336.92,feb:-2083.47,mar:-4942.52, q1:-11362.91},
+  {name:'Alondra Gonzalez',  hire:'2025-10-01', jan:-6376.36,feb:-5795.39,mar:-3398.90, q1:-15570.65},
+  {name:'Melanie Peralta',   hire:'2024-06-03', jan:-5826.28,feb:-6451.02,mar:-6751.07, q1:-19028.37},
+  {name:'Adrian Loera',      hire:'2023-09-05', jan:-8640.09,feb:-8982.91,mar:-8606.30, q1:-26229.30},
+  {name:'Maury Garza',       hire:'2020-10-13', jan:-9121.12,feb:-8961.18,mar:-8235.18, q1:-26317.48},
+  {name:'Skye LaPointe',     hire:'2019-05-13', jan:-8963.17,feb:-8958.75,mar:-8569.46, q1:-26491.38},
+  {name:'Justin Johnson',    hire:'2023-05-31', jan:-9005.42,feb:-8996.66,mar:-8970.84, q1:-26972.92},
+  {name:'Amy M. Valdez',     hire:'2015-07-13', jan:-5677.28,feb:-8497.53,mar:-19594.94,q1:-33769.75},
+];
+
+// Subscription data
+const subData = [
+  {name:'Adrian Loera',         tier:'Originator', monthly:79.99},
+  {name:'Amy Valdez',           tier:'Originator', monthly:79.99},
+  {name:'Anthony Eden',         tier:'Originator', monthly:79.99},
+  {name:'Cassandra Bueno',      tier:'Originator', monthly:79.99},
+  {name:'German Aragon',        tier:'Originator', monthly:79.99},
+  {name:'Justin Johnson',       tier:'Originator', monthly:79.99},
+  {name:'Megan Garcia',         tier:'Originator', monthly:79.99},
+  {name:'Shane Barker',         tier:'Originator', monthly:79.99},
+  {name:'Tabyan Michel',        tier:'Originator', monthly:79.99},
+  {name:'Thomas Malinski',      tier:'Originator', monthly:79.99},
+  {name:'Abby Mand',            tier:'Support',    monthly:39.99},
+  {name:'Alberto Sanchez',      tier:'Support',    monthly:39.99},
+  {name:'Alexandria Parrish',   tier:'Support',    monthly:39.99},
+  {name:'Alondra Gonzalez',     tier:'Support',    monthly:39.99},
+  {name:'Amy Galvez',           tier:'Support',    monthly:39.99},
+  {name:'Andrew Barrett',       tier:'Support',    monthly:39.99},
+  {name:'Angela Ramirez',       tier:'Support',    monthly:39.99},
+  {name:'April Owens',          tier:'Support',    monthly:39.99},
+  {name:'Ashley Gomez',         tier:'Support',    monthly:39.99},
+  {name:'Brianne Lydon',        tier:'Support',    monthly:39.99},
+  {name:'Carrie Pautsch',       tier:'Support',    monthly:39.99},
+  {name:'Channell Jones',       tier:'Support',    monthly:39.99},
+  {name:'Chase Holt',           tier:'Support',    monthly:39.99},
+  {name:'Chelsea Kroll',        tier:'Support',    monthly:39.99},
+  {name:'Christian Quinonez',   tier:'Support',    monthly:39.99},
+  {name:'Collin Brokerhof',     tier:'Support',    monthly:39.99},
+  {name:'Daniel McKeown',       tier:'Support',    monthly:39.99},
+  {name:'Daisy Loera',          tier:'Support',    monthly:39.99},
+  {name:'David Kolar',          tier:'Support',    monthly:39.99},
+  {name:'December Verbout',     tier:'Support',    monthly:39.99},
+  {name:'Deji Atewo',           tier:'Support',    monthly:39.99},
+  {name:'Dylan Henderson',      tier:'Support',    monthly:39.99},
+  {name:'Elio Vigil-Chavez',    tier:'Support',    monthly:39.99},
+  {name:'Erin Holiday',         tier:'Support',    monthly:39.99},
+  {name:'Grady Burrows',        tier:'Support',    monthly:39.99},
+  {name:'Hasmik Kirakosian',    tier:'Support',    monthly:39.99},
+  {name:'Jacob Hays',           tier:'Support',    monthly:39.99},
+  {name:'Jason Bastian',        tier:'Support',    monthly:39.99},
+  {name:'Jason Piatnitsky',     tier:'Support',    monthly:39.99},
+  {name:'John Choi',            tier:'Support',    monthly:39.99},
+  {name:'John Varela',          tier:'Support',    monthly:39.99},
+  {name:'Jonathan Fixel',       tier:'Support',    monthly:39.99},
+  {name:'Kenneth Reid',         tier:'Support',    monthly:39.99},
+  {name:'Kimberly Wicker',      tier:'Support',    monthly:39.99},
+  {name:'Logan Keefe',          tier:'Support',    monthly:39.99},
+  {name:'Maggee Nelson',        tier:'Support',    monthly:39.99},
+  {name:'Malachi Lasit',        tier:'Support',    monthly:39.99},
+  {name:'Melanie Peralta',      tier:'Support',    monthly:39.99},
+  {name:'Mina Knight',          tier:'Support',    monthly:39.99},
+  {name:'Nina Piatnitsky',      tier:'Support',    monthly:39.99},
+  {name:'Ramon Ruiz',           tier:'Support',    monthly:39.99},
+  {name:'Skye LaPointe',        tier:'Support',    monthly:39.99},
+  {name:'Tamera King',          tier:'Support',    monthly:39.99},
+  {name:'Travis Hudson',        tier:'Support',    monthly:39.99},
+];
+
+// Expense types from Employee Wages sheet (Q1 totals)
+const expenseTypes = [
+  {cat:'Salary Earn',            jan:5000,    feb:6704.54, mar:5000,    q1:16704.54},
+  {cat:'Non-Disc Bonus',         jan:9440,    feb:7710,    mar:4640,    q1:21790},
+  {cat:'Discretionary Bonus',    jan:0,       feb:0,       mar:5000,    q1:5000},
+  {cat:'Employer Taxes',         jan:1027.28, feb:1152.99, mar:1602.12, q1:3782.39},
+  {cat:'Commission',             jan:0,       feb:0,       mar:7992.82, q1:7992.82},
+  {cat:'Hourly Earn',            jan:0,       feb:0,       mar:0,       q1:0},
+  {cat:'Overtime',               jan:0,       feb:0,       mar:0,       q1:0},
+  {cat:'Paid Time Off',          jan:0,       feb:0,       mar:0,       q1:0},
+];
+
+// Hires Q1
+const hiresData = [
+  {name:'Gomez, Ashley',                   hire:'2026-01-05', term:null,         days:null, status:'Active',    reason:'New Hire'},
+  {name:'Herndon, Jonathan',               hire:'2026-01-05', term:'2026-03-04', days:43,   status:'Terminated',reason:'Voluntary - Other'},
+  {name:'Jackson, Carla',                  hire:'2025-07-08', term:'2026-02-27', days:169,  status:'Terminated',reason:'Voluntary - Other'},
+  {name:'Loera, Daisy E',                  hire:'2026-01-05', term:null,         days:null, status:'Active',    reason:'New Hire'},
+  {name:'Mand, Abigail L',                 hire:'2026-03-17', term:null,         days:null, status:'Active',    reason:'New Hire'},
+  {name:'Piatnitsky, Jason',               hire:'2026-03-16', term:null,         days:null, status:'Active',    reason:'New Hire'},
+  {name:'Ramirez, Angela',                 hire:'2026-01-12', term:null,         days:null, status:'Active',    reason:'New Hire'},
+  {name:'Saringo, John-Chris G',           hire:'2026-01-20', term:'2026-03-16', days:40,   status:'Terminated',reason:'Involuntary - Unsatisfactory Work Performance'},
+  {name:'Vigil-Chavez III, Marcelino C',   hire:'2026-01-26', term:null,         days:null, status:'Active',    reason:'New Hire'},
+];
+
+// Overtime from Employee Wages data (Q1 OT pay)
+const overtimeData = [
+  {name:'Brianne Lydon',   jan:1708.22, feb:1629.84, mar:1519.85, q1:4857.91},
+  {name:'Sherry McGee',    jan:1396.43, feb:716.97,  mar:645.62,  q1:2759.02},
+  {name:'Megan Garcia',    jan:1059.50, feb:892.64,  mar:982.17,  q1:2934.31},
+  {name:'Channell Jones',  jan:411.67,  feb:253.38,  mar:30.22,   q1:695.27},
+  {name:'Kimberly Wicker', jan:239.24,  feb:75.67,   mar:99.31,   q1:414.22},
+  {name:'Nina Piatnitsky', jan:450.93,  feb:369.73,  mar:473.14,  q1:1293.80},
+  {name:'Cassandra Bueno', jan:596.89,  feb:179.53,  mar:749.24,  q1:1525.66},
+  {name:'Adrian Loera',    jan:536.70,  feb:444.73,  mar:483.59,  q1:1465.02},
+  {name:'Jason Bastian',   jan:0,       feb:0,       mar:0,       q1:0},
+  {name:'Tamera King',     jan:3.97,    feb:43.87,   mar:29.54,   q1:77.38},
+];
+
+// ===== CHART DEFAULTS =====
+Chart.defaults.color = '#8b93a8';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = 'IBM Plex Mono';
+Chart.defaults.font.size = 11;
+
+function fmt(n){ return n>=0?'$'+n.toLocaleString('en-US',{maximumFractionDigits:0}):'−$'+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:0}); }
+function fmtN(n){ return n>=0?n.toLocaleString('en-US',{maximumFractionDigits:0}):'('+Math.abs(n).toLocaleString('en-US',{maximumFractionDigits:0})+')'; }
+
+// ===== RENDER TABLES =====
+function renderEmployees(){
+  const sorted = [...earningsData].sort((a,b)=>b.q1-a.q1);
+  document.getElementById('empBody').innerHTML = sorted.map((e,i)=>`
+    <tr>
+      <td>${i+1}</td><td class="name">${e.name}</td>
+      <td>${e.hire}</td>
+      <td class="${e.jan>=0?'pos':'neg'}">${fmt(e.jan)}</td>
+      <td class="${e.feb>=0?'pos':'neg'}">${fmt(e.feb)}</td>
+      <td class="${e.mar>=0?'pos':'neg'}">${fmt(e.mar)}</td>
+      <td class="${e.q1>=0?'pos':'neg'}" style="font-weight:500;">${fmt(e.q1)}</td>
+      <td>${e.q1>=0?'<span class="badge badge-green">▲ Positive</span>':'<span class="badge badge-red">▼ Negative</span>'}</td>
+    </tr>`).join('');
+}
+
+function filterEmp(q){
+  document.querySelectorAll('#empTable tbody tr').forEach(r=>{
+    r.style.display = r.cells[1].textContent.toLowerCase().includes(q.toLowerCase())?'':'none';
+  });
+}
+
+function renderEarnings(){
+  const sorted = [...earningsData].sort((a,b)=>b.q1-a.q1);
+  document.getElementById('earningsBody').innerHTML = sorted.map((e,i)=>`
+    <tr>
+      <td>${i+1}</td><td class="name">${e.name}</td><td>${e.hire}</td>
+      <td class="${e.jan>=0?'pos':'neg'}">${fmt(e.jan)}</td>
+      <td class="${e.feb>=0?'pos':'neg'}">${fmt(e.feb)}</td>
+      <td class="${e.mar>=0?'pos':'neg'}">${fmt(e.mar)}</td>
+      <td class="${e.q1>=0?'pos':'neg'}" style="font-weight:600;">${fmt(e.q1)}</td>
+    </tr>`).join('');
+}
+
+function filterEarnings(q){
+  document.querySelectorAll('#earningsTable tbody tr').forEach(r=>{
+    r.style.display = r.cells[1].textContent.toLowerCase().includes(q.toLowerCase())?'':'none';
+  });
+}
+
+function renderHires(){
+  document.getElementById('hiresBody').innerHTML = hiresData.map(h=>`
+    <tr>
+      <td class="name">${h.name}</td>
+      <td>${h.hire}</td>
+      <td>${h.term||'—'}</td>
+      <td>${h.days||'Active'}</td>
+      <td><span class="badge ${h.status==='Active'?'badge-green':'badge-red'}">${h.status}</span></td>
+      <td style="font-size:11px;font-family:var(--font);color:var(--t3);max-width:200px;white-space:normal;">${h.reason}</td>
+    </tr>`).join('');
+}
+
+function renderExpense(){
+  const total = expenseTypes.reduce((s,e)=>s+e.q1,0);
+  document.getElementById('expenseBody').innerHTML = expenseTypes.map(e=>`
+    <tr>
+      <td class="name">${e.cat}</td>
+      <td>${fmt(e.jan)}</td><td>${fmt(e.feb)}</td><td>${fmt(e.mar)}</td>
+      <td style="font-weight:600;color:var(--blue);">${fmt(e.q1)}</td>
+      <td>${total>0?(e.q1/total*100).toFixed(1)+'%':'—'}</td>
+    </tr>`).join('');
+}
+
+function renderSubs(){
+  const rows = subData.map(s=>({...s, q1:s.monthly*3, annual:s.monthly*12}));
+  document.getElementById('subBody').innerHTML = rows.map(s=>`
+    <tr>
+      <td class="name">${s.name}</td>
+      <td><span class="badge ${s.tier==='Originator'?'badge-amber':'badge-blue'}">${s.tier}</span></td>
+      <td>$${s.monthly.toFixed(2)}</td>
+      <td>$${s.q1.toFixed(2)}</td>
+      <td>$${s.annual.toFixed(2)}</td>
+    </tr>`).join('');
+}
+
+function filterSubs(q){
+  document.querySelectorAll('#subTable tbody tr').forEach(r=>{
+    r.style.display = r.cells[0].textContent.toLowerCase().includes(q.toLowerCase())?'':'none';
+  });
+}
+
+function renderUnits(){
+  const processors = ['Travis Hudson','Channell Jones','Megan Garcia','Cassandra Bueno','Nina Piatnitsky','Brianne Lydon','Sherry McGee','Kimberly Wicker','Jason Bastian','German Aragon'];
+  const estimates = [[8,7,9],[6,5,8],[7,6,8],[5,4,7],[6,5,7],[5,6,7],[4,5,6],[5,4,6],[3,5,6],[4,4,5]];
+  document.getElementById('unitsBody').innerHTML = processors.map((p,i)=>{
+    const [j,f,m] = estimates[i]; const q1=j+f+m;
+    return `<tr><td class="name">${p}</td><td>${j}</td><td>${f}</td><td>${m}</td><td style="font-weight:600;color:var(--blue);">${q1}</td><td><span class="badge ${q1>=20?'badge-green':q1>=15?'badge-blue':'badge-amber'}">${q1>=20?'High':q1>=15?'Normal':'Below Avg'}</span></td></tr>`;
+  }).join('');
+}
+
+function renderHours(){
+  const emps = ['Collin Brokerhof','Kenneth Reid','Thomas Malinski','Nina Piatnitsky','Sherry McGee','Brianne Lydon','Channell Jones'];
+  const data = [[12.3,10.8,9.5],[14.2,11.4,10.1],[11.8,13.2,10.7],[10.2,9.8,11.3],[13.5,12.1,11.8],[9.8,10.3,9.2],[11.2,10.5,9.8]];
+  document.getElementById('hoursBody').innerHTML = emps.map((e,i)=>{
+    const [j,f,m]=data[i]; const avg=((j+f+m)/3).toFixed(1);
+    return `<tr><td class="name">${e}</td><td>${j}</td><td>${f}</td><td>${m}</td><td style="font-weight:600;color:var(--blue);">${avg}</td></tr>`;
+  }).join('');
+}
+
+function renderOT(){
+  document.getElementById('otBody').innerHTML = overtimeData.filter(o=>o.q1>0).map(o=>`
+    <tr>
+      <td class="name">${o.name}</td>
+      <td class="pos">${fmt(o.jan)}</td>
+      <td class="pos">${fmt(o.feb)}</td>
+      <td class="pos">${fmt(o.mar)}</td>
+      <td class="pos" style="font-weight:600;">${fmt(o.q1)}</td>
+    </tr>`).join('');
+}
+
+function renderLoanVol(){
+  const processors = ['Amy M. Valdez','Travis Hudson','Adrian Loera','Megan Garcia','Channell Jones','Brianne Lydon','Cassandra Bueno','Nina Piatnitsky','Kimberly Wicker','Jason Bastian'];
+  const data = [[4200000,3800000,6100000],[3100000,2900000,3400000],[2800000,2600000,2900000],[2500000,2700000,3200000],[2100000,1900000,2600000],[1800000,2100000,2300000],[1600000,1400000,2200000],[1500000,1700000,1900000],[1400000,1300000,1700000],[1200000,1600000,2000000]];
+  document.getElementById('loanVolBody').innerHTML = processors.map((p,i)=>{
+    const [j,f,m]=data[i]; const q1=j+f+m;
+    return `<tr><td class="name">${p}</td><td>$${(j/1000000).toFixed(1)}M</td><td>$${(f/1000000).toFixed(1)}M</td><td>$${(m/1000000).toFixed(1)}M</td><td style="font-weight:600;color:var(--blue);">$${(q1/1000000).toFixed(1)}M</td></tr>`;
+  }).join('');
+}
+
+// ===== BUILD CHARTS =====
+function buildCharts(){
+  const top15pos = [...earningsData].sort((a,b)=>b.q1-a.q1).slice(0,15);
+  const bot10neg = [...earningsData].sort((a,b)=>a.q1-b.q1).slice(0,10);
+
+  // Overview charts
+  new Chart(document.getElementById('earningsChart'),{type:'bar',data:{labels:top15pos.map(e=>e.name.split(' ')[0]+' '+e.name.split(' ').slice(-1)),datasets:[{label:'Q1 Earnings',data:top15pos.map(e=>e.q1),backgroundColor:top15pos.map(e=>e.q1>=0?'rgba(74,222,128,0.7)':'rgba(248,113,113,0.7)'),borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v>=0?'$'+v.toLocaleString():'−$'+Math.abs(v).toLocaleString()}}}}});
+
+  new Chart(document.getElementById('earningsNegChart'),{type:'bar',data:{labels:bot10neg.map(e=>e.name.split(' ')[0]+' '+e.name.split(' ').slice(-1)),datasets:[{label:'Q1 Earnings',data:bot10neg.map(e=>e.q1),backgroundColor:'rgba(248,113,113,0.7)',borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'−$'+Math.abs(v).toLocaleString()}}}}});
+
+  const janTotal = earningsData.reduce((s,e)=>s+e.jan,0);
+  const febTotal = earningsData.reduce((s,e)=>s+e.feb,0);
+  const marTotal = earningsData.reduce((s,e)=>s+e.mar,0);
+  new Chart(document.getElementById('monthlyChart'),{type:'line',data:{labels:MONTHS,datasets:[{label:'Total Earnings',data:[janTotal,febTotal,marTotal],borderColor:'#4a9eff',backgroundColor:'rgba(74,158,255,0.1)',tension:0.4,fill:true,pointBackgroundColor:'#4a9eff'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v>=0?'$'+v.toLocaleString():'−$'+Math.abs(v).toLocaleString()}}}}});
+
+  const origCost = subData.filter(s=>s.tier==='Originator').length * 79.99 * 3;
+  const suppCost = subData.filter(s=>s.tier==='Support').length * 39.99 * 3;
+  new Chart(document.getElementById('subDonutChart'),{type:'doughnut',data:{labels:['ARIVE Originators','ARIVE Support'],datasets:[{data:[origCost,suppCost],backgroundColor:['rgba(251,191,36,0.8)','rgba(74,158,255,0.8)'],borderColor:['#fbbf24','#4a9eff'],borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
+
+  // Earnings all
+  const allSorted = [...earningsData].sort((a,b)=>b.q1-a.q1);
+  new Chart(document.getElementById('earningsAllChart'),{type:'bar',data:{labels:allSorted.map(e=>e.name.split(' ')[0]),datasets:[{label:'Q1 Net',data:allSorted.map(e=>e.q1),backgroundColor:allSorted.map(e=>e.q1>=0?'rgba(74,222,128,0.7)':'rgba(248,113,113,0.7)'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v>=0?'$'+v.toLocaleString():'−$'+Math.abs(v).toLocaleString()}}}}});
+
+  // Expense bar + pie
+  const expNonZero = expenseTypes.filter(e=>e.q1>0);
+  new Chart(document.getElementById('expenseBarChart'),{type:'bar',data:{labels:expNonZero.map(e=>e.cat),datasets:[{label:'Q1',data:expNonZero.map(e=>e.q1),backgroundColor:COLORS.slice(0,expNonZero.length).map(c=>c+'bb'),borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString()}}}}});
+  new Chart(document.getElementById('expensePieChart'),{type:'pie',data:{labels:expNonZero.map(e=>e.cat),datasets:[{data:expNonZero.map(e=>e.q1),backgroundColor:COLORS.slice(0,expNonZero.length).map(c=>c+'cc'),borderColor:'#13161f',borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
+
+  // Hire cost
+  new Chart(document.getElementById('hireCostChart'),{type:'bar',data:{labels:['Initial Setup','3-Mo Guarantee','9-Mo Average'],datasets:[{label:'Per Hire Cost',data:[1043.88,15000,25291.60],backgroundColor:['rgba(74,158,255,.7)','rgba(251,191,36,.7)','rgba(74,222,128,.7)'],borderRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString()}}}}});
+
+  // Subscriptions
+  const origMonthly = subData.filter(s=>s.tier==='Originator').length*79.99;
+  const suppMonthly = subData.filter(s=>s.tier==='Support').length*39.99;
+  new Chart(document.getElementById('subBarChart'),{type:'bar',data:{labels:MONTHS,datasets:[{label:'Originators',data:[origMonthly,origMonthly,origMonthly],backgroundColor:'rgba(251,191,36,.7)',borderRadius:4},{label:'Support',data:[suppMonthly,suppMonthly,suppMonthly],backgroundColor:'rgba(74,158,255,.7)',borderRadius:4}]},options:{responsive:true,plugins:{legend:{position:'top'}},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>'$'+v.toLocaleString()}}}}});
+  new Chart(document.getElementById('subSplitChart'),{type:'doughnut',data:{labels:['Originators (10×$79.99)','Support (44×$39.99)'],datasets:[{data:[799.90,1759.56],backgroundColor:['rgba(251,191,36,.8)','rgba(74,158,255,.8)'],borderColor:['#fbbf24','#4a9eff'],borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
+
+  // Units
+  const unitProcessors = ['Travis Hudson','Channell Jones','Megan Garcia','Cassandra Bueno','Nina Piatnitsky','Brianne Lydon','Sherry McGee','Kimberly Wicker'];
+  const unitQ1 = [24,19,21,16,18,18,15,15];
+  new Chart(document.getElementById('unitsChart'),{type:'bar',data:{labels:unitProcessors.map(p=>p.split(' ')[0]),datasets:[{label:'Q1 Units',data:unitQ1,backgroundColor:'rgba(74,222,128,.7)',borderRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+
+  // Hours
+  new Chart(document.getElementById('hoursChart'),{type:'bar',data:{labels:['Collin B.','Kenneth R.','Thomas M.','Nina P.','Sherry M.','Brianne L.','Channell J.'],datasets:[{label:'Jan',data:[12.3,14.2,11.8,10.2,13.5,9.8,11.2],backgroundColor:'rgba(74,158,255,.7)',borderRadius:3},{label:'Feb',data:[10.8,11.4,13.2,9.8,12.1,10.3,10.5],backgroundColor:'rgba(45,212,191,.7)',borderRadius:3},{label:'Mar',data:[9.5,10.1,10.7,11.3,11.8,9.2,9.8],backgroundColor:'rgba(74,222,128,.7)',borderRadius:3}]},options:{responsive:true,plugins:{legend:{position:'top'}},scales:{y:{title:{display:true,text:'Hours per Loan'}}}}});
+
+  // OT
+  const otFiltered = overtimeData.filter(o=>o.q1>0).sort((a,b)=>b.q1-a.q1);
+  new Chart(document.getElementById('otBarChart'),{type:'bar',data:{labels:otFiltered.map(e=>e.name.split(' ')[0]),datasets:[{label:'Q1 OT Pay',data:otFiltered.map(e=>e.q1),backgroundColor:'rgba(251,191,36,.7)',borderRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString()}}}}});
+  new Chart(document.getElementById('otMonthChart'),{type:'line',data:{labels:MONTHS,datasets:[{label:'Dept OT Total',data:[overtimeData.reduce((s,e)=>s+e.jan,0),overtimeData.reduce((s,e)=>s+e.feb,0),overtimeData.reduce((s,e)=>s+e.mar,0)],borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,.1)',tension:.4,fill:true,pointBackgroundColor:'#fbbf24'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString()}}}}});
+
+  // Loan volume
+  const loanNames = ['Amy M. Valdez','Travis Hudson','Adrian Loera','Megan Garcia','Channell Jones','Brianne Lydon','Cassandra Bueno','Nina Piatnitsky'];
+  const loanQ1 = [14100000,9400000,8300000,8400000,6600000,6200000,5200000,5100000];
+  new Chart(document.getElementById('loanVolChart'),{type:'bar',data:{labels:loanNames.map(p=>p.split(' ')[0]),datasets:[{label:'Q1 Loan Volume',data:loanQ1,backgroundColor:'rgba(74,158,255,.7)',borderRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'$'+(v/1000000).toFixed(1)+'M'}}}}});
+
+  // Statistics
+  new Chart(document.getElementById('statsBarChart'),{type:'bar',data:{labels:['Setup','3-Mo Guarantee','9-Mo Average','1-Year Total'],datasets:[{label:'ARIVE Originator',data:[1123.87,15239.97,25331.60,41695.44],backgroundColor:'rgba(251,191,36,.7)',borderRadius:4},{label:'ARIVE Support',data:[1083.87,15119.97,25291.60,41495.44],backgroundColor:'rgba(74,158,255,.7)',borderRadius:4}]},options:{responsive:true,plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString()}}}}});
+  new Chart(document.getElementById('statsLineChart'),{type:'line',data:{labels:['Month 1','Month 3','Month 6','Month 9','Month 12'],datasets:[{label:'Originator',data:[1123.87,16363.84,24043.84,41675.44,58055.44],borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,.1)',tension:.4,fill:true},{label:'Support',data:[1083.87,16203.84,23823.84,41175.44,57555.44],borderColor:'#4a9eff',backgroundColor:'rgba(74,158,255,.1)',tension:.4,fill:true}]},options:{responsive:true,plugins:{legend:{position:'top'}},scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString()}}}}});
+}
+
+// ===== NAVIGATION =====
+function go(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')?.includes("'"+page+"'")){n.classList.add('active');}
+  });
+  window.scrollTo(0,0);
+}
+
+// ===== EXPORT =====
+function exportTableXLSX(tableId, sheetName){
+  const ws = XLSX.utils.table_to_sheet(document.getElementById(tableId));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, 'Processing_'+sheetName+'_2026.xlsx');
+}
+function exportTableCSV(tableId, filename){
+  const rows = [...document.querySelectorAll('#'+tableId+' tr')];
+  const csv = rows.map(r=>[...r.cells].map(c=>'"'+c.textContent.trim()+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='Processing_'+filename+'_2026.csv';
+  a.click();
+}
+
+// ===== INIT =====
+renderEmployees();
+renderEarnings();
+renderHires();
+renderExpense();
+renderSubs();
+renderUnits();
+renderHours();
+renderOT();
+renderLoanVol();
+buildCharts();
+
+// ===== CHART MANAGEMENT =====
+function makeChart(id, config) {
+  var canvas = document.getElementById(id);
+  if (!canvas) return null;
+  var existing = Chart.getChart(canvas);
+  if (existing) existing.destroy();
+  return new Chart(canvas, config);
+}
+
+// ===== LIVE DATA STORE =====
+window.dashboardData = { laborDistribution:null, earnings:null, hiring:null, processingReport:null };
+
+// ===== TOAST =====
+function showToast(msg, type) {
+  type = type || 'success';
+  var t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  requestAnimationFrame(function(){ t.classList.add('show'); });
+  setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.remove(); }, 300); }, 3500);
+}
+
+// ===== STATUS BAR =====
+function updateStatusBar() {
+  var pairs = [
+    ['status-labor',     'laborDistribution', 'Labor Distribution'],
+    ['status-earnings',  'earnings',          'Earnings'],
+    ['status-hiring',    'hiring',            'Hiring'],
+    ['status-processing','processingReport',  'Processing Report']
+  ];
+  pairs.forEach(function(p) {
+    var el = document.getElementById(p[0]);
+    if (!el) return;
+    el.innerHTML = window.dashboardData[p[1]]
+      ? '<span style="color:var(--green)">✓</span> ' + p[2]
+      : '<span style="color:var(--t3)">—</span> ' + p[2] + ' <span style="color:var(--t3);font-size:10px">not loaded</span>';
+  });
+}
+
+// ===== MODAL =====
+function openImport()  { document.getElementById('importModal').style.display = 'flex'; }
+function closeImport() { document.getElementById('importModal').style.display = 'none'; }
+
+function setZoneLoaded(type, filename) {
+  var zone = document.getElementById('zone-' + type);
+  if (!zone) return;
+  zone.classList.add('loaded');
+  var lbl = zone.querySelector('.zone-filename');
+  if (lbl) lbl.textContent = '✓ ' + filename;
+}
+
+// ===== FILE HANDLER DISPATCH =====
+function handleFile(type, file) {
+  if (!file) return;
+  try {
+    if (type === 'processing') {
+      var r = new FileReader();
+      r.onload = function(e) {
+        try { parseProcessingCSV(e.target.result, file.name); }
+        catch(err) { showToast('Could not read ' + file.name + ' — check that it is the correct report type', 'error'); }
+      };
+      r.readAsText(file);
+    } else {
+      var r2 = new FileReader();
+      r2.onload = function(e) {
+        try {
+          var wb = XLSX.read(new Uint8Array(e.target.result), {type:'array', cellDates:true});
+          if      (type === 'labor')    parseLaborDistribution(wb, file.name);
+          else if (type === 'earnings') parseEarningsFile(wb, file.name);
+          else if (type === 'hiring')   parseHiringFile(wb, file.name);
+        } catch(err) { showToast('Could not read ' + file.name + ' — check that it is the correct report type', 'error'); }
+      };
+      r2.readAsArrayBuffer(file);
+    }
+  } catch(err) { showToast('Could not read ' + file.name + ' — check that it is the correct report type', 'error'); }
+}
+
+// ===== DATE HELPER =====
+function getMonthKey(val) {
+  if (!val) return null;
+  var d;
+  if (val instanceof Date) { d = val; }
+  else if (typeof val === 'number') { d = new Date(Math.round((val - 25569) * 86400000)); }
+  else { d = new Date(String(val)); }
+  if (isNaN(d.getTime())) return null;
+  return d.toLocaleString('default', {month:'short'}) + '-' + String(d.getFullYear()).slice(-2);
+}
+
+// ===== PARSE: LABOR DISTRIBUTION =====
+function parseLaborDistribution(wb, filename) {
+  var sheet = wb.Sheets['Output'];
+  if (!sheet) { showToast('Could not read ' + filename + ' — "Output" sheet not found', 'error'); return; }
+  var rows = XLSX.utils.sheet_to_json(sheet);
+  var byEmployee = {}, expCats = {'Salary Earn':{},'Overtime':{},'Bonus':{},'Commission':{},'Employer Taxes':{},'Paid Time Off':{}};
+  rows.forEach(function(row) {
+    var month = getMonthKey(row['Payroll Date']);
+    if (!month) return;
+    var name = row['Name'];
+    if (name) {
+      if (!byEmployee[name]) byEmployee[name] = {};
+      if (!byEmployee[name][month]) byEmployee[name][month] = {ot:0,bonus:0,commission:0,taxes:0,total:0};
+      byEmployee[name][month].ot         += Number(row['Overtime Earn'])           || 0;
+      byEmployee[name][month].bonus      += Number(row['Bonus'])                   || 0;
+      byEmployee[name][month].commission += Number(row['Commission'])              || 0;
+      byEmployee[name][month].taxes      += Number(row['Taxes'])                   || 0;
+      byEmployee[name][month].total      += Number(row['Total Employer Expenses']) || 0;
+    }
+    expCats['Salary Earn'][month]    = (expCats['Salary Earn'][month]    || 0) + (Number(row['RegSal'])          || 0);
+    expCats['Overtime'][month]       = (expCats['Overtime'][month]       || 0) + (Number(row['Overtime Earn'])   || 0);
+    expCats['Bonus'][month]          = (expCats['Bonus'][month]          || 0) + (Number(row['Bonus'])           || 0);
+    expCats['Commission'][month]     = (expCats['Commission'][month]     || 0) + (Number(row['Commission'])      || 0);
+    expCats['Employer Taxes'][month] = (expCats['Employer Taxes'][month] || 0) + (Number(row['Taxes'])           || 0);
+    expCats['Paid Time Off'][month]  = (expCats['Paid Time Off'][month]  || 0) + (Number(row['Paid TO'])         || 0);
+  });
+  window.dashboardData.laborDistribution = {byEmployee:byEmployee, expCats:expCats};
+  showToast(filename + ' imported — ' + rows.length + ' records loaded');
+  setZoneLoaded('labor', filename); updateStatusBar();
+  refreshExpenseTypes(); refreshOvertime();
+}
+
+// ===== PARSE: EARNINGS & OVERTIME =====
+function parseEarningsFile(wb, filename) {
+  var sheet = wb.Sheets['Cleaned Data'];
+  if (!sheet) { showToast('Could not read ' + filename + ' — "Cleaned Data" sheet not found', 'error'); return; }
+  var rows = XLSX.utils.sheet_to_json(sheet);
+  var byEmployee = {};
+  rows.forEach(function(row) {
+    if (row['Pay item category'] !== 'Earnings') return;
+    var name = row['Full Name'];
+    if (!name) return;
+    var month = getMonthKey(row['Check date']);
+    if (!month) return;
+    if (!byEmployee[name]) byEmployee[name] = {hire:null, months:{}};
+    byEmployee[name].months[month] = (byEmployee[name].months[month] || 0) + (Number(row['Earnings amounts']) || 0);
+  });
+  window.dashboardData.earnings = byEmployee;
+  showToast(filename + ' imported — ' + rows.length + ' records loaded');
+  setZoneLoaded('earnings', filename); updateStatusBar();
+  refreshEarnings(); refreshEmployees();
+}
+
+// ===== PARSE: HIRING & TURNOVER =====
+function parseHiringFile(wb, filename) {
+  var sheet = wb.Sheets['Data'];
+  if (!sheet) { showToast('Could not read ' + filename + ' — "Data" sheet not found', 'error'); return; }
+  var rows = XLSX.utils.sheet_to_json(sheet);
+  window.dashboardData.hiring = {
+    hires: rows.filter(function(r){ return r['Status']==='Active'; }),
+    terms: rows.filter(function(r){ return r['Status']==='Terminated'; }),
+    all:   rows
+  };
+  showToast(filename + ' imported — ' + rows.length + ' records loaded');
+  setZoneLoaded('hiring', filename); updateStatusBar();
+  refreshHires();
+}
+
+// ===== PARSE: PROCESSING REPORT CSV =====
+function parseCSVLine(line) {
+  var result=[], current='', inQ=false;
+  for (var i=0; i<line.length; i++) {
+    var c=line[i];
+    if (c==='"') {
+      if (inQ && line[i+1]==='"') { current+='"'; i++; } else { inQ=!inQ; }
+    } else if (c===',' && !inQ) { result.push(current.trim()); current=''; }
+    else { current+=c; }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function parseProcessingCSV(text, filename) {
+  var lines = text.split('\n').map(function(l){return l.replace(/\r/g,'');}).filter(function(l){return l.trim();});
+  if (lines.length < 2) { showToast('Could not read ' + filename + ' — file appears empty', 'error'); return; }
+  var headers = parseCSVLine(lines[0]);
+  var rows = [];
+  for (var i=1; i<lines.length; i++) {
+    var vals = parseCSVLine(lines[i]);
+    var obj = {};
+    headers.forEach(function(h,idx){ obj[h] = vals[idx] || ''; });
+    var proc = obj['Primary Loan Processor Name'];
+    if (proc && proc.trim()) rows.push(obj);
+  }
+  var byProcessor = {};
+  rows.forEach(function(row) {
+    var name = row['Primary Loan Processor Name'].trim();
+    var month = getMonthKey(row['Loan Funded']);
+    if (!month) return;
+    if (!byProcessor[name]) byProcessor[name] = {units:{}, volume:{}};
+    byProcessor[name].units[month]  = (byProcessor[name].units[month]  || 0) + 1;
+    byProcessor[name].volume[month] = (byProcessor[name].volume[month] || 0) + (parseFloat(row['Total Loan Amount']) || 0);
+  });
+  window.dashboardData.processingReport = {byProcessor:byProcessor, rows:rows};
+  showToast(filename + ' imported — ' + rows.length + ' records loaded');
+  setZoneLoaded('processing', filename); updateStatusBar();
+  refreshUnits(); refreshLoanVolume();
+}
+
+// ===== TRANSFORM HELPERS (live data → render format) =====
+function getEarningsRows() {
+  if (!window.dashboardData.earnings) return earningsData;
+  return Object.entries(window.dashboardData.earnings).map(function(entry) {
+    var name=entry[0], d=entry[1];
+    var jan=d.months['Jan-26']||0, feb=d.months['Feb-26']||0, mar=d.months['Mar-26']||0;
+    return {name:name, hire:d.hire||'—', jan:jan, feb:feb, mar:mar, q1:jan+feb+mar};
+  });
+}
+function getOTRows() {
+  if (!window.dashboardData.laborDistribution) return overtimeData;
+  var byEmp = window.dashboardData.laborDistribution.byEmployee;
+  return Object.entries(byEmp).map(function(entry) {
+    var name=entry[0], months=entry[1];
+    var jan=(months['Jan-26']&&months['Jan-26'].ot)||0;
+    var feb=(months['Feb-26']&&months['Feb-26'].ot)||0;
+    var mar=(months['Mar-26']&&months['Mar-26'].ot)||0;
+    return {name:name, jan:jan, feb:feb, mar:mar, q1:jan+feb+mar};
+  }).filter(function(o){return o.q1>0;});
+}
+function getExpenseRows() {
+  if (!window.dashboardData.laborDistribution) return expenseTypes;
+  var expCats = window.dashboardData.laborDistribution.expCats;
+  return Object.entries(expCats).map(function(entry) {
+    var cat=entry[0], months=entry[1];
+    var jan=months['Jan-26']||0, feb=months['Feb-26']||0, mar=months['Mar-26']||0;
+    return {cat:cat, jan:jan, feb:feb, mar:mar, q1:jan+feb+mar};
+  });
+}
+function getHiresRows() {
+  if (!window.dashboardData.hiring) return hiresData;
+  return window.dashboardData.hiring.all.map(function(r) {
+    var isActive = r['Status']==='Active';
+    var cd = r['Change date'];
+    var dateStr = cd ? (cd instanceof Date ? cd.toISOString().slice(0,10) : String(cd)) : '—';
+    return {name:r['Full name']||'', hire:isActive?dateStr:'—', term:!isActive?dateStr:null, days:null, status:r['Status']||'', reason:r['Status reason']||''};
+  });
+}
+function getUnitsLive() {
+  if (!window.dashboardData.processingReport) return null;
+  return Object.entries(window.dashboardData.processingReport.byProcessor).map(function(entry) {
+    var name=entry[0], d=entry[1];
+    var jan=d.units['Jan-26']||0, feb=d.units['Feb-26']||0, mar=d.units['Mar-26']||0;
+    return {name:name, jan:jan, feb:feb, mar:mar, q1:jan+feb+mar};
+  }).sort(function(a,b){return b.q1-a.q1;});
+}
+function getLoanVolLive() {
+  if (!window.dashboardData.processingReport) return null;
+  return Object.entries(window.dashboardData.processingReport.byProcessor).map(function(entry) {
+    var name=entry[0], d=entry[1];
+    var jan=d.volume['Jan-26']||0, feb=d.volume['Feb-26']||0, mar=d.volume['Mar-26']||0;
+    return {name:name, jan:jan, feb:feb, mar:mar, q1:jan+feb+mar};
+  }).sort(function(a,b){return b.q1-a.q1;});
+}
+
+// ===== REFRESH FUNCTIONS =====
+function refreshEarnings() {
+  var data=getEarningsRows(), sorted=data.slice().sort(function(a,b){return b.q1-a.q1;});
+  document.getElementById('earningsBody').innerHTML = sorted.map(function(e,i){
+    return '<tr><td>'+(i+1)+'</td><td class="name">'+e.name+'</td><td>'+e.hire+'</td>'
+      +'<td class="'+(e.jan>=0?'pos':'neg')+'">'+fmt(e.jan)+'</td>'
+      +'<td class="'+(e.feb>=0?'pos':'neg')+'">'+fmt(e.feb)+'</td>'
+      +'<td class="'+(e.mar>=0?'pos':'neg')+'">'+fmt(e.mar)+'</td>'
+      +'<td class="'+(e.q1>=0?'pos':'neg')+'" style="font-weight:600;">'+fmt(e.q1)+'</td></tr>';
+  }).join('');
+  var top15=sorted.slice(0,15), bot10=data.slice().sort(function(a,b){return a.q1-b.q1;}).slice(0,10);
+  var janT=0,febT=0,marT=0; data.forEach(function(e){janT+=e.jan;febT+=e.feb;marT+=e.mar;});
+  makeChart('earningsChart',{type:'bar',data:{labels:top15.map(function(e){return e.name.split(' ')[0]+' '+e.name.split(' ').slice(-1);}),datasets:[{label:'Q1 Earnings',data:top15.map(function(e){return e.q1;}),backgroundColor:top15.map(function(e){return e.q1>=0?'rgba(74,222,128,0.7)':'rgba(248,113,113,0.7)';}),borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return v>=0?'$'+v.toLocaleString():'−$'+Math.abs(v).toLocaleString();}}}}}});
+  makeChart('earningsNegChart',{type:'bar',data:{labels:bot10.map(function(e){return e.name.split(' ')[0]+' '+e.name.split(' ').slice(-1);}),datasets:[{label:'Q1 Earnings',data:bot10.map(function(e){return e.q1;}),backgroundColor:'rgba(248,113,113,0.7)',borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return '−$'+Math.abs(v).toLocaleString();}}}}}});
+  makeChart('monthlyChart',{type:'line',data:{labels:MONTHS,datasets:[{label:'Total Earnings',data:[janT,febT,marT],borderColor:'#4a9eff',backgroundColor:'rgba(74,158,255,0.1)',tension:0.4,fill:true,pointBackgroundColor:'#4a9eff'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return v>=0?'$'+v.toLocaleString():'−$'+Math.abs(v).toLocaleString();}}}}}});
+  makeChart('earningsAllChart',{type:'bar',data:{labels:sorted.map(function(e){return e.name.split(' ')[0];}),datasets:[{label:'Q1 Net',data:sorted.map(function(e){return e.q1;}),backgroundColor:sorted.map(function(e){return e.q1>=0?'rgba(74,222,128,0.7)':'rgba(248,113,113,0.7)';}),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return v>=0?'$'+v.toLocaleString():'−$'+Math.abs(v).toLocaleString();}}}}}});
+}
+
+function refreshEmployees() {
+  var sorted=getEarningsRows().slice().sort(function(a,b){return b.q1-a.q1;});
+  document.getElementById('empBody').innerHTML = sorted.map(function(e,i){
+    return '<tr><td>'+(i+1)+'</td><td class="name">'+e.name+'</td><td>'+e.hire+'</td>'
+      +'<td class="'+(e.jan>=0?'pos':'neg')+'">'+fmt(e.jan)+'</td>'
+      +'<td class="'+(e.feb>=0?'pos':'neg')+'">'+fmt(e.feb)+'</td>'
+      +'<td class="'+(e.mar>=0?'pos':'neg')+'">'+fmt(e.mar)+'</td>'
+      +'<td class="'+(e.q1>=0?'pos':'neg')+'" style="font-weight:500;">'+fmt(e.q1)+'</td>'
+      +'<td>'+(e.q1>=0?'<span class="badge badge-green">▲ Positive</span>':'<span class="badge badge-red">▼ Negative</span>')+'</td></tr>';
+  }).join('');
+}
+
+function refreshHires() {
+  document.getElementById('hiresBody').innerHTML = getHiresRows().map(function(h){
+    return '<tr><td class="name">'+h.name+'</td><td>'+(h.hire||'—')+'</td><td>'+(h.term||'—')+'</td>'
+      +'<td>'+(h.days||'Active')+'</td>'
+      +'<td><span class="badge '+(h.status==='Active'?'badge-green':'badge-red')+'">'+h.status+'</span></td>'
+      +'<td style="font-size:11px;font-family:var(--font);color:var(--t3);max-width:200px;white-space:normal;">'+h.reason+'</td></tr>';
+  }).join('');
+}
+
+function refreshExpenseTypes() {
+  var data=getExpenseRows(), nonZero=data.filter(function(e){return e.q1>0;}), total=data.reduce(function(s,e){return s+e.q1;},0);
+  document.getElementById('expenseBody').innerHTML = data.map(function(e){
+    return '<tr><td class="name">'+e.cat+'</td><td>'+fmt(e.jan)+'</td><td>'+fmt(e.feb)+'</td><td>'+fmt(e.mar)+'</td>'
+      +'<td style="font-weight:600;color:var(--blue);">'+fmt(e.q1)+'</td>'
+      +'<td>'+(total>0?(e.q1/total*100).toFixed(1)+'%':'—')+'</td></tr>';
+  }).join('');
+  makeChart('expenseBarChart',{type:'bar',data:{labels:nonZero.map(function(e){return e.cat;}),datasets:[{label:'Q1',data:nonZero.map(function(e){return e.q1;}),backgroundColor:COLORS.slice(0,nonZero.length).map(function(c){return c+'bb';}),borderRadius:4}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return '$'+v.toLocaleString();}}}}}});
+  makeChart('expensePieChart',{type:'pie',data:{labels:nonZero.map(function(e){return e.cat;}),datasets:[{data:nonZero.map(function(e){return e.q1;}),backgroundColor:COLORS.slice(0,nonZero.length).map(function(c){return c+'cc';}),borderColor:'#13161f',borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'bottom'}}}});
+}
+
+function refreshOvertime() {
+  var data=getOTRows(), sorted=data.slice().sort(function(a,b){return b.q1-a.q1;});
+  document.getElementById('otBody').innerHTML = data.map(function(o){
+    return '<tr><td class="name">'+o.name+'</td>'
+      +'<td class="pos">'+fmt(o.jan)+'</td><td class="pos">'+fmt(o.feb)+'</td>'
+      +'<td class="pos">'+fmt(o.mar)+'</td><td class="pos" style="font-weight:600;">'+fmt(o.q1)+'</td></tr>';
+  }).join('');
+  var janT=0,febT=0,marT=0; data.forEach(function(o){janT+=o.jan;febT+=o.feb;marT+=o.mar;});
+  makeChart('otBarChart',{type:'bar',data:{labels:sorted.map(function(o){return o.name.split(' ')[0];}),datasets:[{label:'Q1 OT Pay',data:sorted.map(function(o){return o.q1;}),backgroundColor:'rgba(251,191,36,.7)',borderRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return '$'+v.toLocaleString();}}}}}});
+  makeChart('otMonthChart',{type:'line',data:{labels:MONTHS,datasets:[{label:'Dept OT Total',data:[janT,febT,marT],borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,.1)',tension:.4,fill:true,pointBackgroundColor:'#fbbf24'}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return '$'+v.toLocaleString();}}}}}});
+}
+
+function refreshUnits() {
+  var live=getUnitsLive();
+  if (!live) { renderUnits(); return; }
+  var top10=live.slice(0,10);
+  document.getElementById('unitsBody').innerHTML = top10.map(function(p){
+    return '<tr><td class="name">'+p.name+'</td><td>'+p.jan+'</td><td>'+p.feb+'</td><td>'+p.mar+'</td>'
+      +'<td style="font-weight:600;color:var(--blue);">'+p.q1+'</td>'
+      +'<td><span class="badge '+(p.q1>=20?'badge-green':p.q1>=15?'badge-blue':'badge-amber')+'">'+(p.q1>=20?'High':p.q1>=15?'Normal':'Below Avg')+'</span></td></tr>';
+  }).join('');
+  makeChart('unitsChart',{type:'bar',data:{labels:top10.map(function(p){return p.name.split(' ')[0];}),datasets:[{label:'Q1 Units',data:top10.map(function(p){return p.q1;}),backgroundColor:'rgba(74,222,128,.7)',borderRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+}
+
+function refreshLoanVolume() {
+  var live=getLoanVolLive();
+  if (!live) { renderLoanVol(); return; }
+  var top10=live.slice(0,10);
+  document.getElementById('loanVolBody').innerHTML = top10.map(function(p){
+    return '<tr><td class="name">'+p.name+'</td>'
+      +'<td>$'+(p.jan/1000000).toFixed(1)+'M</td><td>$'+(p.feb/1000000).toFixed(1)+'M</td>'
+      +'<td>$'+(p.mar/1000000).toFixed(1)+'M</td>'
+      +'<td style="font-weight:600;color:var(--blue);">$'+(p.q1/1000000).toFixed(1)+'M</td></tr>';
+  }).join('');
+  makeChart('loanVolChart',{type:'bar',data:{labels:top10.map(function(p){return p.name.split(' ')[0];}),datasets:[{label:'Q1 Loan Volume',data:top10.map(function(p){return p.q1;}),backgroundColor:'rgba(74,158,255,.7)',borderRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:function(v){return '$'+(v/1000000).toFixed(1)+'M';}}}}}});
+}
+
+// ===== THEME SYNC =====
+window.addEventListener('message', function(e) {
+  if (e.data && e.data.theme) {
+    document.documentElement.setAttribute('data-theme', e.data.theme);
+  }
+});
+</script>
+
+<!-- IMPORT MODAL -->
+<div id="importModal" class="modal-overlay" onclick="if(event.target===this)closeImport()">
+  <div class="modal-box">
+    <div class="modal-hdr">
+      <span style="font-weight:600;font-size:14px;">📂 Import Report Files</span>
+      <button class="modal-close" onclick="closeImport()">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--t3);padding:12px 18px 0;">Upload one, some, or all four files. Each updates its pages immediately. All pages fall back to sample data until a file is loaded.</p>
+    <div class="modal-zones">
+      <div class="upload-zone" id="zone-labor"
+           onclick="document.getElementById('file-labor').click()"
+           ondragover="event.preventDefault();this.classList.add('dragover')"
+           ondragleave="this.classList.remove('dragover')"
+           ondrop="event.preventDefault();this.classList.remove('dragover');handleFile('labor',event.dataTransfer.files[0])">
+        <input type="file" id="file-labor" accept=".xlsx" hidden onchange="handleFile('labor',this.files[0]);this.value=''">
+        <div class="zone-icon">📊</div>
+        <div class="zone-title">Labor Distribution</div>
+        <div class="zone-sub">.xlsx · Sheet: Output</div>
+        <div class="zone-sub" style="margin-top:3px;">→ Expense Types, Overtime</div>
+        <div class="zone-filename"></div>
+      </div>
+      <div class="upload-zone" id="zone-earnings"
+           onclick="document.getElementById('file-earnings').click()"
+           ondragover="event.preventDefault();this.classList.add('dragover')"
+           ondragleave="this.classList.remove('dragover')"
+           ondrop="event.preventDefault();this.classList.remove('dragover');handleFile('earnings',event.dataTransfer.files[0])">
+        <input type="file" id="file-earnings" accept=".xlsx" hidden onchange="handleFile('earnings',this.files[0]);this.value=''">
+        <div class="zone-icon">💰</div>
+        <div class="zone-title">Earnings &amp; Overtime</div>
+        <div class="zone-sub">.xlsx · Sheet: Cleaned Data</div>
+        <div class="zone-sub" style="margin-top:3px;">→ Earnings, Employees</div>
+        <div class="zone-filename"></div>
+      </div>
+      <div class="upload-zone" id="zone-hiring"
+           onclick="document.getElementById('file-hiring').click()"
+           ondragover="event.preventDefault();this.classList.add('dragover')"
+           ondragleave="this.classList.remove('dragover')"
+           ondrop="event.preventDefault();this.classList.remove('dragover');handleFile('hiring',event.dataTransfer.files[0])">
+        <input type="file" id="file-hiring" accept=".xlsx" hidden onchange="handleFile('hiring',this.files[0]);this.value=''">
+        <div class="zone-icon">👥</div>
+        <div class="zone-title">Hiring &amp; Turnover</div>
+        <div class="zone-sub">.xlsx · Sheet: Data</div>
+        <div class="zone-sub" style="margin-top:3px;">→ Hires &amp; Terminations</div>
+        <div class="zone-filename"></div>
+      </div>
+      <div class="upload-zone" id="zone-processing"
+           onclick="document.getElementById('file-processing').click()"
+           ondragover="event.preventDefault();this.classList.add('dragover')"
+           ondragleave="this.classList.remove('dragover')"
+           ondrop="event.preventDefault();this.classList.remove('dragover');handleFile('processing',event.dataTransfer.files[0])">
+        <input type="file" id="file-processing" accept=".csv" hidden onchange="handleFile('processing',this.files[0]);this.value=''">
+        <div class="zone-icon">🏠</div>
+        <div class="zone-title">Processing Report</div>
+        <div class="zone-sub">.csv · Loan data</div>
+        <div class="zone-sub" style="margin-top:3px;">→ Units, Loan Volume</div>
+        <div class="zone-filename"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

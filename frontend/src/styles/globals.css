@@ -1,0 +1,349 @@
+﻿/* ─── Light theme (BFG brand — default) ─────────────────────────────────── */
+:root,
+:root[data-theme="light"] {
+  /* Page / surface */
+  --bg-page:             #e8ecf2;
+  --bg-surface:          #d4dae6;
+  --bg-card:             #ffffff;
+  --bg-card-hover:       #f5f7fb;
+  --bg-nav:              #152e63;
+  --bg-sidebar:          #152e63;
+  --card-outer-bg:       #ffffff;
+  --card-inner-bg:       #ffffff;
+  /* Borders */
+  --border-color:        #b8c2d4;
+  --border-hover:        #8a9ab2;
+  --border-subtle:       #dde1e9;
+  --border-faint:        rgba(21,46,99,0.04);
+  --border:              #b8c2d4;
+  --border-light:        #c4cad6;
+  /* Text */
+  --text-primary:        #0e1f44;
+  --text-secondary:      #2d3a4f;
+  --text-muted:          #5a6a82;
+  --text-label:          #5a6a82;
+  --text-hint:           #8a9ab2;
+  /* Nav (always dark navy in both themes) */
+  --nav-bg:              #152e63;
+  --nav-text:            #ffffff;
+  --nav-subtext:         #8fafd4;
+  --nav-btn-bg:          rgba(255,255,255,0.10);
+  --nav-btn-border:      rgba(255,255,255,0.20);
+  /* Sidebar (always dark navy) */
+  --sidebar-bg:          #152e63;
+  --sidebar-text:        rgba(255,255,255,0.50);
+  --sidebar-active-bg:   #1c3d7a;
+  --sidebar-active-text: #ffffff;
+  --sidebar-section-text:#8fafd4;
+  /* Brand accents */
+  --badge-bg:            #1c3d7a;
+  --accent-primary:      #152e63;
+  --accent-active:       #1c3d7a;
+  --accent-muted:        #8fafd4;
+  /* Data-semantic accents */
+  --accent-earnings:     #1a5c2e;
+  --accent-taxes:        #8B4513;
+  --accent-info:         #1a4a6b;
+  --accent-purple:       #5c2a6b;
+  --accent-warm:         #6b3a2a;
+  --accent-alt-success:  #2a5c4a;
+  --accent-red:          #dc2626;
+  /* Overview section metric + chart colors */
+  --overview-labor-cost:   #A32D2D;
+  --overview-company-exp:  #854F0B;
+  --overview-new-hires:    #2d5a8e;
+  --overview-headcount:    #3d4f66;
+  --overview-chart-top:    #A32D2D;
+  --overview-chart-bottom: #0f6b5c;
+  /* Shadows */
+  --card-shadow:         0 2px 4px rgba(21,46,99,0.1);
+  --bar-track-bg:        #e8ecf2;
+  --color-labor:         #A32D2D;
+  --color-taxes:         #854F0B;
+  --color-silver:        #3d4f66;
+  --color-reimb:         #2d5a8e;
+  --accent-labor-cost:   #A32D2D;
+  --accent-company-expense: #854F0B;
+  --accent-new-hires:    #2d5a8e;
+  --accent-headcount:    #3d4f66;
+  --accent-live:         #854F0B;
+  --period-btn-bg:       #d4dae6;
+  --period-btn-border:   #b8c2d4;
+  --period-btn-text:     #2d3a4f;
+  --period-badge-bg:     #d4dae6;
+  --period-badge-text:   #152e63;
+  /* Status */
+  --success:             #16a34a;
+  --success-dim:         rgba(22,163,74,0.10);
+  --warning:             #d97706;
+  --warning-dim:         rgba(217,119,6,0.10);
+  --danger:              #dc2626;
+  --danger-dim:          rgba(220,38,38,0.10);
+  /* Charts / tables */
+  --chart-grid:          rgba(0,0,0,0.07);
+  --table-row-hover:     #f0f3f8;
+  --row-detail-bg:       rgba(0,0,0,0.03);
+  --bg-row-alt:          rgba(0,0,0,0.025);
+  /* Scrollbar */
+  --scrollbar-track:     #f5f6f8;
+  --scrollbar-thumb:     rgba(21,46,99,0.20);
+  --scrollbar-hover:     rgba(21,46,99,0.40);
+  /* Misc */
+  --radius:              0;
+  --radius-sm:           0;
+  --transition:          0.18s ease;
+  --shadow:              0 4px 24px rgba(0,0,0,0.10);
+  /* Backward-compat aliases */
+  --bg-primary:          var(--bg-page);
+  --bg-secondary:        var(--bg-surface);
+  --nav-btn:             var(--nav-btn-bg);
+  --btn-subtle:          rgba(21,46,99,0.06);
+  --nav-active-bg:       var(--sidebar-active-bg);
+  --accent-blue:         var(--accent-primary);
+  --accent-action:       var(--accent-active);
+  --accent-green:        var(--accent-earnings);
+  --accent-orange:       var(--accent-taxes);
+  --accent-sky:          var(--accent-info);
+  --accent-lime:         var(--accent-alt-success);
+  --shadow-card:         var(--card-shadow);
+  --accent-blue-border:  rgba(21,46,99,0.30);
+  --accent-blue-dim:     rgba(21,46,99,0.08);
+}
+
+/* ─── Dark theme (BFG brand) ─────────────────────────────────────────────── */
+:root[data-theme="dark"] {
+  /* Page / surface */
+  --bg-page:             #080d1a;
+  --bg-app:              #0a0f1e;
+  --bg-nav:              #0d1b3e;
+  --bg-card:             #0e1f44;
+  --bg-card-hover:       #152e63;
+  --bg-surface:          #0a1530;
+  --card-outer-bg:       #0e1f44;
+  --card-inner-bg:       #ffffff;
+  /* Borders */
+  --border-color:        rgba(46,144,250,0.15);
+  --border-hover:        rgba(46,144,250,0.30);
+  --border-subtle:       rgba(46,144,250,0.10);
+  --border-faint:        rgba(46,144,250,0.06);
+  --border:              rgba(46,144,250,0.15);
+  --border-light:        rgba(46,144,250,0.25);
+  /* Text */
+  --text-primary:        #ffffff;
+  --text-secondary:      #dfe3eb;
+  --text-muted:          #8fafd4;
+  --text-label:          #8fafd4;
+  /* Nav (always dark navy) */
+  --nav-bg:              #0d1b3e;
+  --nav-text:            #ffffff;
+  --nav-subtext:         #2e90fa;
+  --nav-btn-bg:          rgba(46,144,250,0.12);
+  --nav-btn-border:      rgba(46,144,250,0.30);
+  --nav-btn-text:        #2e90fa;
+  /* Sidebar */
+  --sidebar-bg:          #0d1b3e;
+  --sidebar-text:        rgba(255,255,255,0.45);
+  --sidebar-active-bg:   #152e63;
+  --sidebar-active-text: #2e90fa;
+  --sidebar-section-text:#2e90fa;
+  /* Brand accents */
+  --badge-bg:            #152e63;
+  --accent-primary:      #2e90fa;
+  --accent-secondary:    #0e61ba;
+  --accent-active:       #2e90fa;
+  --accent-muted:        #8fafd4;
+  --accent-silver:       #dfe3eb;
+  /* Data-semantic accents */
+  --accent-earnings:     #EF9F27;
+  --accent-taxes:        #E24B4A;
+  --accent-info:         #2e90fa;
+  --accent-purple:       #BB86FC;
+  --accent-warm:         #E24B4A;
+  --accent-alt-success:  #EF9F27;
+  --accent-live:         #EF9F27;
+  --accent-red:          #f87171;
+  /* Overview section metric + chart colors */
+  --overview-labor-cost:   #E24B4A;
+  --overview-company-exp:  #EF9F27;
+  --overview-new-hires:    #dfe3eb;
+  --overview-headcount:    #6b7280;
+  --overview-chart-top:    #E24B4A;
+  --overview-chart-bottom: #EF9F27;
+  --bar-track-bg:        #0a1530;
+  --color-labor:         #E24B4A;
+  --color-taxes:         #EF9F27;
+  --color-silver:        #dfe3eb;
+  --color-reimb:         #2e90fa;
+  --text-hint:           #8fafd4;
+  /* Shadows */
+  --card-shadow:         none;
+  /* Status */
+  --success:             #22c55e;
+  --success-dim:         rgba(22,163,74,0.15);
+  --warning:             #f59e0b;
+  --warning-dim:         rgba(245,158,11,0.15);
+  --danger:              #ef4444;
+  --danger-dim:          rgba(239,68,68,0.15);
+  /* Charts / tables */
+  --chart-grid:          rgba(46,144,250,0.10);
+  --table-row-hover:     rgba(46,144,250,0.06);
+  --row-detail-bg:       rgba(0,0,0,0.30);
+  --bg-row-alt:          rgba(255,255,255,0.015);
+  /* Scrollbar */
+  --scrollbar-track:     #080d1a;
+  --scrollbar-thumb:     #1a3566;
+  --scrollbar-hover:     #2a4d88;
+  /* Misc */
+  --radius:              0;
+  --radius-sm:           0;
+  --transition:          0.18s ease;
+  --shadow:              0 4px 24px rgba(0,0,0,0.50);
+  /* Backward-compat aliases */
+  --bg-primary:          var(--bg-page);
+  --bg-secondary:        var(--bg-surface);
+  --nav-btn:             var(--nav-btn-bg);
+  --btn-subtle:          rgba(255,255,255,0.06);
+  --nav-active-bg:       var(--sidebar-active-bg);
+  --accent-blue:         var(--accent-primary);
+  --accent-action:       var(--accent-active);
+  --accent-green:        var(--accent-earnings);
+  --accent-orange:       var(--accent-taxes);
+  --accent-sky:          var(--accent-info);
+  --accent-lime:         var(--accent-alt-success);
+  --shadow-card:         0 2px 12px rgba(0,0,0,0.40);
+  --accent-blue-border:  rgba(46,144,250,0.30);
+  --accent-blue-dim:     rgba(46,144,250,0.12);
+}
+
+/* ─── Card box-shadow (resolves to none in dark, visible in light) ──────── */
+.bfg-card {
+  box-shadow: var(--card-shadow);
+}
+
+/* ─── Dark-shell card — navy in dark mode, white in light mode ──────────── */
+/* Dark mode: override all child CSS vars to dark-card values.                */
+:root[data-theme="dark"] .bfg-card {
+  --text-primary:        #ffffff;
+  --text-secondary:      #dfe3eb;
+  --text-muted:          #8fafd4;
+  --text-label:          #8fafd4;
+  --border-color:        rgba(46,144,250,0.15);
+  --border-hover:        rgba(46,144,250,0.30);
+  --border-subtle:       rgba(46,144,250,0.10);
+  --border-faint:        rgba(46,144,250,0.06);
+  --border:              rgba(46,144,250,0.15);
+  --border-light:        rgba(46,144,250,0.25);
+  --accent-primary:      #2e90fa;
+  --accent-secondary:    #0e61ba;
+  --accent-active:       #2e90fa;
+  --accent-muted:        #8fafd4;
+  --accent-earnings:     #EF9F27;
+  --accent-taxes:        #E24B4A;
+  --accent-info:         #2e90fa;
+  --accent-purple:       #BB86FC;
+  --accent-warm:         #E24B4A;
+  --accent-alt-success:  #EF9F27;
+  --accent-red:          #f87171;
+  --success:             #22c55e;
+  --success-dim:         rgba(22,163,74,0.15);
+  --warning:             #f59e0b;
+  --warning-dim:         rgba(245,158,11,0.15);
+  --danger:              #ef4444;
+  --danger-dim:          rgba(239,68,68,0.15);
+  --chart-grid:          rgba(46,144,250,0.10);
+  --table-row-hover:     rgba(46,144,250,0.06);
+  --row-detail-bg:       rgba(0,0,0,0.30);
+  --bg-row-alt:          rgba(255,255,255,0.015);
+  --btn-subtle:          rgba(255,255,255,0.06);
+  --bg-card:             #152e63;
+  --bg-card-hover:       #1c3d7a;
+  /* backward-compat aliases */
+  --accent-blue:         #2e90fa;
+  --accent-action:       #2e90fa;
+  --accent-green:        #EF9F27;
+  --accent-orange:       #E24B4A;
+  --accent-sky:          #2e90fa;
+  --accent-lime:         #EF9F27;
+  --accent-blue-border:  rgba(46,144,250,0.30);
+  --accent-blue-dim:     rgba(46,144,250,0.12);
+}
+
+/* ─── Reset ───────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: 'Aptos', 'Segoe UI', sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+input, select, textarea {
+  font-family: inherit;
+}
+
+/* ─── Scrollbar ───────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: var(--scrollbar-track); }
+::-webkit-scrollbar-thumb  { background: var(--scrollbar-thumb); border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-hover); }
+
+/* ─── Loading skeleton pulse ──────────────────────────────────────────── */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.4; }
+}
+
+/* ─── Light mode table row hover (for rows without JS handlers) ───────── */
+:root[data-theme="light"] tbody tr:hover,
+:root:not([data-theme="dark"]) tbody tr:hover {
+  background-color: #f0f3f8;
+}
+
+/* ─── Utility ─────────────────────────────────────────────────────────── */
+.text-accent   { color: var(--accent-primary); }
+.text-muted    { color: var(--text-secondary); }
+.text-success  { color: var(--success); }
+.text-warning  { color: var(--warning); }
+.text-danger   { color: var(--danger); }
+
+/* ─── Recharts global theme overrides ─────────────────────────────────── */
+.recharts-cartesian-axis-tick text {
+  fill: var(--text-muted) !important;
+  transition: fill 0.2s ease;
+}
+.recharts-default-tooltip {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+.recharts-tooltip-label {
+  color: var(--text-primary) !important;
+}
+.recharts-tooltip-item {
+  color: var(--text-secondary) !important;
+}
+.recharts-legend-item-text {
+  color: var(--text-muted) !important;
+}
