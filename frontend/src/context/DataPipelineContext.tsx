@@ -160,10 +160,30 @@ export function DataPipelineProvider({ children }: { children: ReactNode }) {
     { employees: null, labor: null, earnings: null, turnover: null }
   )
 
-  // Load all four categories from IDB on mount
+  // Load all four categories from IDB on mount.
+  // Employee Listing gets a duplicate-ID check — if any Employee ID appears more than once
+  // (from a prior append-mode upload), clear the store and set a flag so FilesTab shows a warning.
   useEffect(() => {
     Promise.all([
-      idbGetAll(IDB_STORES.employees).then(setEmployeeRaw),
+      idbGetAll(IDB_STORES.employees).then(async rows => {
+        const seen = new Set<string>()
+        const hasDupes = rows.some(r => {
+          const id = String(r['Employee ID'] ?? '').trim()
+          if (!id) return false
+          if (seen.has(id)) return true
+          seen.add(id)
+          return false
+        })
+        if (hasDupes) {
+          console.warn('[Pipeline] Duplicate Employee IDs detected — clearing store, re-upload required')
+          await idbClearStore(IDB_STORES.employees as IdbStoreName)
+          saveMeta(LS_META.employees, [])
+          setEmployeeFiles([])
+          localStorage.setItem('bfg_employee_reset', 'true')
+          return []
+        }
+        return rows
+      }).then(setEmployeeRaw),
       idbGetAll(IDB_STORES.labor).then(setLaborRaw),
       idbGetAll(IDB_STORES.earnings).then(setEarningsRaw),
       idbGetAll(IDB_STORES.turnover).then(setTurnoverRaw),
@@ -190,16 +210,21 @@ export function DataPipelineProvider({ children }: { children: ReactNode }) {
         console.log('[Pipeline] Employee Listing headers:', Object.keys(rows[0]))
         console.log('[Pipeline] Employee Listing first row:', JSON.stringify(rows[0]))
       }
+      // Employee Listing is a current snapshot — always replace, never accumulate
+      await idbClearStore(IDB_STORES.employees as IdbStoreName)
+      saveMeta(LS_META.employees, [])
+      setEmployeeFiles([])
+      localStorage.removeItem('bfg_employee_reset')
       const fileId = genId()
       const { added, dupes } = await idbMerge(IDB_STORES.employees, fileId, rows)
-      console.log(`[Pipeline] Employee Listing merged: ${added} added, ${dupes} dupes skipped`)
+      console.log(`[Pipeline] Employee Listing saved: ${added} rows, ${dupes} dupes in file`)
       const allRows = await idbGetAll(IDB_STORES.employees)
       setEmployeeRaw(allRows)
       const meta: FileMeta = {
         id: fileId, fileName: file.name, uploadedAt: new Date().toISOString(),
         recordCount: added, dateRange: detectDateRange(rows),
       }
-      setEmployeeFiles(prev => { const next = [...prev, meta]; saveMeta(LS_META.employees, next); return next })
+      setEmployeeFiles([meta]); saveMeta(LS_META.employees, [meta])
     } catch (e) {
       console.error('[Pipeline] Employee Listing error:', e)
       setErrors(er => ({ ...er, employees: String(e) }))
@@ -353,16 +378,21 @@ export function DataPipelineProvider({ children }: { children: ReactNode }) {
 
   const getDeptLabor = useCallback((deptName: string): LaborRecord[] => {
     const n = normOrgMatch(deptName)
+    const hasOrgInfo = labor.some(l => l.orgLevel1 && l.orgLevel1.trim() !== '')
+    if (hasOrgInfo) return labor.filter(l => normOrgMatch(l.orgLevel1) === n)
     const ids = new Set(employees.filter(e => normOrgMatch(e.orgLevel1) === n).map(e => e.employeeId).filter(Boolean))
-    if (ids.size > 0) return labor.filter(l => ids.has(l.employeeId))
-    return labor.filter(l => normOrgMatch(l.orgLevel1) === n)
+    return ids.size > 0 ? labor.filter(l => ids.has(l.employeeId)) : []
   }, [employees, labor])
 
   const getDeptEarnings = useCallback((deptName: string): EarningsRecord[] => {
     const n = normOrgMatch(deptName)
-    const ids = new Set(employees.filter(e => normOrgMatch(e.orgLevel1) === n).map(e => e.employeeId).filter(Boolean))
+    // Derive IDs from labor records (historical dept membership) — EarningsRecord has no orgLevel1.
+    const hasOrgInfo = labor.some(l => l.orgLevel1 && l.orgLevel1.trim() !== '')
+    const ids = hasOrgInfo
+      ? new Set(labor.filter(l => normOrgMatch(l.orgLevel1) === n).map(l => l.employeeId).filter(Boolean))
+      : new Set(employees.filter(e => normOrgMatch(e.orgLevel1) === n).map(e => e.employeeId).filter(Boolean))
     return ids.size > 0 ? earnings.filter(e => ids.has(e.employeeId)) : []
-  }, [employees, earnings])
+  }, [employees, labor, earnings])
 
   const getDeptTurnover = useCallback((deptName: string): TurnoverRecord[] => {
     const n = normOrgMatch(deptName)

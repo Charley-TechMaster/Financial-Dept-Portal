@@ -1,4 +1,4 @@
-﻿import { useRef, useState } from 'react'
+﻿import { useRef, useState, useEffect } from 'react'
 import { useDataPipeline } from '../../context/DataPipelineContext'
 
 function fmtUploadedAt(iso: string) {
@@ -165,6 +165,15 @@ function UploadZone({ label, description, files, isLoading, error, onFile, onRem
 
 export default function FilesTab() {
   const pipeline = useDataPipeline()
+  const [employeeResetFlag, setEmployeeResetFlag] = useState(() => localStorage.getItem('bfg_employee_reset') === 'true')
+
+  // Clear the reset flag once the user successfully re-uploads employee data
+  useEffect(() => {
+    if (pipeline.employeeFiles.length > 0 && employeeResetFlag) {
+      localStorage.removeItem('bfg_employee_reset')
+      setEmployeeResetFlag(false)
+    }
+  }, [pipeline.employeeFiles.length, employeeResetFlag])
 
   const allLoaded = pipeline.employeeFiles.length > 0 && pipeline.laborFiles.length > 0 &&
     pipeline.earningsFiles.length > 0 && pipeline.turnoverFiles.length > 0
@@ -191,8 +200,15 @@ export default function FilesTab() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 32 }}>
 
+      {/* ── Employee reset notice ─────────────────────────────────────────────── */}
+      {employeeResetFlag && (
+        <div style={{ padding: '12px 16px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.25)', borderRadius: 0, fontSize: 12, color: '#ef4444', lineHeight: 1.6 }}>
+          <strong>Employee Listing data was reset due to duplicate records</strong> — please re-upload your Employee Listing file.
+        </div>
+      )}
+
       {/* ── Migration notice ─────────────────────────────────────────────────── */}
-      {hasNoFiles && (
+      {hasNoFiles && !employeeResetFlag && (
         <div style={{ padding: '12px 16px', background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)', borderRadius: 0, fontSize: 12, color: '#fbbf24', lineHeight: 1.6 }}>
           <strong>Data storage upgraded to IndexedDB</strong> — previous uploads were cleared to complete the migration.
           Please re-upload all four Excel files below to restore your data.

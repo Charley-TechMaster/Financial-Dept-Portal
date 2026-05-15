@@ -10,7 +10,7 @@ export const DEPARTMENTS: Department[] = [
   { id: 7,  name: 'Human Resources',      code: 'HR'    },
   { id: 8,  name: 'Marketing',            code: 'MKT'   },
   { id: 9,  name: 'Payroll',              code: 'PAY'   },
-  { id: 10, name: 'Processing',           code: 'PROC'  },
+  { id: 10, name: 'Processing',           code: 'PROC', orgFilter: '1000 Processing' },
   { id: 11, name: 'Recruiting',           code: 'REC'   },
   { id: 12, name: 'Sales',               code: 'SALES' },
   { id: 13, name: 'Barrett Real Estate',  code: 'BRE'   },

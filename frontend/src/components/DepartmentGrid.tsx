@@ -52,11 +52,7 @@ export default function DepartmentGrid({ departments, loading }: Props) {
   const DEPT_COLOR = isDark ? DEPT_COLOR_DARK : DEPT_COLOR_LIGHT
 
   function handleClick(dept: Department) {
-    if (dept.code === 'PROC') {
-      navigate('/processing-dashboard')
-    } else {
-      navigate(`/department/${dept.id}`)
-    }
+    navigate(`/department/${dept.id}`)
   }
 
   if (loading) {

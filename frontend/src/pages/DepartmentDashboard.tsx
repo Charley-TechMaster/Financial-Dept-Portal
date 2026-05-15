@@ -10,31 +10,12 @@ import ThemeToggle from '../components/ThemeToggle'
 import { useTheme } from '../hooks/useTheme'
 import { DEPARTMENTS } from '../data/mockData'
 import type { EmployeeRecord, LaborRecord, EarningsRecord, TurnoverRecord } from '../types/pipeline'
+import ProcUnitsPage      from './processing/UnitsPage'
+import ProcLoanVolumePage from './processing/LoanVolumePage'
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
-type PageId = 'overview' | 'employees' | 'hires' | 'labor' | 'wages' | 'expenses' | 'subscriptions' | 'hours' | 'overtime' | 'statistics'
-
-// ── constants ─────────────────────────────────────────────────────────────────
-
-const NAV_SECTIONS: { heading: string; items: { id: PageId; label: string }[] }[] = [
-  { heading: 'DASHBOARD', items: [{ id: 'overview', label: 'Overview' }] },
-  { heading: 'PEOPLE', items: [
-    { id: 'employees', label: 'Employees' },
-    { id: 'hires',     label: 'Hires & Terminations' },
-  ]},
-  { heading: 'FINANCIALS', items: [
-    { id: 'labor',         label: 'Labor Cost' },
-    { id: 'wages',         label: 'Employee Wages' },
-    { id: 'expenses',      label: 'Expense Types' },
-    { id: 'subscriptions', label: 'Subscriptions' },
-  ]},
-  { heading: 'OPERATIONS', items: [
-    { id: 'hours',    label: 'Hours' },
-    { id: 'overtime', label: 'Overtime' },
-  ]},
-  { heading: 'ANALYTICS', items: [{ id: 'statistics', label: 'Statistics' }] },
-]
+type PageId = 'overview' | 'employees' | 'hires' | 'labor' | 'wages' | 'expenses' | 'subscriptions' | 'hours' | 'overtime' | 'statistics' | 'units' | 'loans'
 
 const DEPT_COLORS: Record<string, string> = {
   ADMIN: '#6c7ae0', BI: '#4a9eff', COMP: '#f59e0b', CORP: '#22c55e',
@@ -242,9 +223,9 @@ function OverviewPage({ employees, earningsRows, laborRows, turnoverRows, localH
   const PERIODS = ['Q1', 'Q2', 'Q3', 'Q4', 'YTD', 'Full Year']
   const { isDark } = useTheme()
 
-  const newHiresTopColor  = isDark ? 'rgba(255,255,255,0.3)' : '#2d5a8e'
-  const newHiresValColor  = isDark ? '#ffffff' : '#2d5a8e'
-  const headcountTopColor = isDark ? '#6b7280' : '#3d4f66'
+  const newHiresTopColor  = isDark ? '#dfe3eb' : '#475569'
+  const newHiresValColor  = isDark ? '#dfe3eb' : '#475569'
+  const headcountTopColor = isDark ? '#6b7280' : '#374151'
   const topBarColor       = isDark ? '#E24B4A' : '#A32D2D'
   const bottomBarColor    = isDark ? '#EF9F27' : '#0f6b5c'
 
@@ -582,18 +563,41 @@ function LaborDistributionPage() {
   const [selMonth, setSelMonth] = useState('all')
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
-  // Department employee IDs from IDB via pipeline.employeeRaw filtered by dept name
+  // Department employee IDs: built from labor raw data org column (historical),
+  // falling back to Employee Listing when the labor file has no org column.
   const deptEmpIds = useMemo(() => {
-    const raw = pipeline.employeeRaw
-    if (!raw.length) return new Set<string>()
-    const keys = Object.keys(raw[0])
-    const orgKey = keys.find(k => k.toLowerCase().includes('organization') && k.includes('1'))
     const orgFilterLower = (dept?.orgFilter ?? deptName).toLowerCase()
-    const filtered = raw.filter(r => String(r[orgKey ?? ''] ?? '').toLowerCase().includes(orgFilterLower))
+    const deptLower = deptName.toLowerCase().trim()
+    const raw = pipeline.laborRaw
+    if (raw.length > 0) {
+      const keys = Object.keys(raw[0])
+      const orgKey = keys.find(k => {
+        const kl = k.toLowerCase().replace(/[^a-z0-9]/g, '')
+        return (kl.includes('organization') || kl.includes('org') || kl.includes('department')) &&
+               (kl.includes('level1') || kl.includes('lvl1') || kl.includes('1'))
+      }) ?? keys.find(k => /organization|department/i.test(k))
+      if (orgKey) {
+        const ids = new Set(
+          raw
+            .filter(r => { const v = String(r[orgKey] ?? '').toLowerCase(); return v.includes(orgFilterLower) || v.includes(deptLower) })
+            .map(r => String(r['Employee ID'] || '').trim())
+            .filter(Boolean)
+        )
+        if (ids.size > 0) {
+          console.log(`[Labor] Dept "${deptName}": ${ids.size} historical IDs from labor org column`)
+          return ids
+        }
+      }
+    }
+    const empRaw = pipeline.employeeRaw
+    if (!empRaw.length) return new Set<string>()
+    const empKeys = Object.keys(empRaw[0])
+    const empOrgKey = empKeys.find(k => k.toLowerCase().includes('organization') && k.includes('1'))
+    const filtered = empRaw.filter(r => String(r[empOrgKey ?? ''] ?? '').toLowerCase().includes(orgFilterLower))
     const ids = new Set(filtered.map(r => String(r['Employee ID'] || '').trim()).filter(Boolean))
-    console.log(`[Labor] Dept "${deptName}": ${filtered.length} employees, ${ids.size} IDs (orgKey="${orgKey}")`)
+    console.log(`[Labor] Dept "${deptName}": ${ids.size} IDs from Employee Listing fallback`)
     return ids
-  }, [deptName, dept, pipeline.employeeRaw])
+  }, [deptName, dept, pipeline.laborRaw, pipeline.employeeRaw])
 
   // Parse raw labor rows from IDB via pipeline.laborRaw, filter by dept employee IDs, group by month
   const { months, byMonth } = useMemo(() => {
@@ -993,16 +997,40 @@ function ExpensesPage(_: { laborRows: LaborRecord[] }) {
 
   const [selMonth, setSelMonth] = useState('all')
   const [expandedEmp, setExpandedEmp] = useState<Set<string>>(new Set())
+  const { isDark } = useTheme()
+  const laborColor       = isDark ? '#E24B4A' : '#A32D2D'
+  const taxColor         = isDark ? '#EF9F27' : 'var(--accent-taxes)'
+  const grandColor       = isDark ? '#dfe3eb' : 'var(--text-primary)'
+  const subtotalLblColor = isDark ? '#8fafd4' : 'var(--text-primary)'
 
   const deptEmpIds = useMemo(() => {
-    const raw = pipeline.employeeRaw
-    if (!raw.length) return new Set<string>()
-    const keys = Object.keys(raw[0])
-    const orgKey = keys.find(k => k.toLowerCase().includes('organization') && k.includes('1'))
     const orgFilterLower = (dept?.orgFilter ?? deptName).toLowerCase()
-    const filtered = raw.filter(r => String(r[orgKey ?? ''] ?? '').toLowerCase().includes(orgFilterLower))
+    const deptLower = deptName.toLowerCase().trim()
+    const raw = pipeline.laborRaw
+    if (raw.length > 0) {
+      const keys = Object.keys(raw[0])
+      const orgKey = keys.find(k => {
+        const kl = k.toLowerCase().replace(/[^a-z0-9]/g, '')
+        return (kl.includes('organization') || kl.includes('org') || kl.includes('department')) &&
+               (kl.includes('level1') || kl.includes('lvl1') || kl.includes('1'))
+      }) ?? keys.find(k => /organization|department/i.test(k))
+      if (orgKey) {
+        const ids = new Set(
+          raw
+            .filter(r => { const v = String(r[orgKey] ?? '').toLowerCase(); return v.includes(orgFilterLower) || v.includes(deptLower) })
+            .map(r => String(r['Employee ID'] || '').trim())
+            .filter(Boolean)
+        )
+        if (ids.size > 0) return ids
+      }
+    }
+    const empRaw = pipeline.employeeRaw
+    if (!empRaw.length) return new Set<string>()
+    const empKeys = Object.keys(empRaw[0])
+    const empOrgKey = empKeys.find(k => k.toLowerCase().includes('organization') && k.includes('1'))
+    const filtered = empRaw.filter(r => String(r[empOrgKey ?? ''] ?? '').toLowerCase().includes(orgFilterLower))
     return new Set(filtered.map(r => String(r['Employee ID'] || '').trim()).filter(Boolean))
-  }, [deptName, dept, pipeline.employeeRaw])
+  }, [deptName, dept, pipeline.laborRaw, pipeline.employeeRaw])
 
   const { months, byMonth } = useMemo(() => {
     try {
@@ -1170,9 +1198,9 @@ function ExpensesPage(_: { laborRows: LaborRecord[] }) {
 
       {/* Grand total + summary cards */}
       <div style={{ display: 'flex', gap: 12 }}>
-        <MetricCard label="Grand Total"         value={currency(grandTotal)}               color="var(--text-primary)" />
-        <MetricCard label="Total Labor Cost"     value={currency(earnTotal)}                color="var(--accent-earnings)" sub={`${earnRows.length} type${earnRows.length !== 1 ? 's' : ''}`} />
-        <MetricCard label="Co. Taxes & Expenses" value={currency(taxTotal + curData.reimb)} color="var(--accent-taxes)" sub={`${taxRows.length} type${taxRows.length !== 1 ? 's' : ''}${curData.reimb > 0 ? ' + reimb' : ''}`} />
+        <MetricCard label="Grand Total"         value={currency(grandTotal)}               color={grandColor} />
+        <MetricCard label="Total Labor Cost"     value={currency(earnTotal)}                color={laborColor} sub={`${earnRows.length} type${earnRows.length !== 1 ? 's' : ''}`} />
+        <MetricCard label="Co. Taxes & Expenses" value={currency(taxTotal + curData.reimb)} color={taxColor} sub={`${taxRows.length} type${taxRows.length !== 1 ? 's' : ''}${curData.reimb > 0 ? ' + reimb' : ''}`} />
         <MetricCard label="Employees"           value={String(empRows.length)}             color="var(--accent-info)" />
       </div>
 
@@ -1187,21 +1215,21 @@ function ExpensesPage(_: { laborRows: LaborRecord[] }) {
               <thead>
                 <tr>
                   <TH>Earning Name</TH>
-                  <TH right>Amount</TH>
+                  <TH right color={laborColor}>Amount</TH>
                 </tr>
               </thead>
               <tbody>
                 {earnRows.map(([name, amt]) => (
                   <tr key={name} style={{ borderTop: '1px solid var(--border-subtle)' }}>
                     <TD>{name}</TD>
-                    <td style={{ padding: '7px 0', textAlign: 'right', color: 'var(--accent-earnings)', fontSize: 12, whiteSpace: 'nowrap' }}>{currency(amt)}</td>
+                    <td style={{ padding: '7px 0', textAlign: 'right', color: laborColor, fontSize: 12, whiteSpace: 'nowrap' }}>{currency(amt)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border-color)' }}>
-                  <td style={{ padding: '10px 12px 10px 0', fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Subtotal</td>
-                  <td style={{ padding: '10px 0', textAlign: 'right', fontSize: 13, fontWeight: 800, color: 'var(--accent-earnings)' }}>{currency(earnTotal)}</td>
+                  <td style={{ padding: '10px 12px 10px 0', fontSize: 12, fontWeight: 700, color: subtotalLblColor }}>Subtotal</td>
+                  <td style={{ padding: '10px 0', textAlign: 'right', fontSize: 13, fontWeight: 800, color: laborColor }}>{currency(earnTotal)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -1216,14 +1244,14 @@ function ExpensesPage(_: { laborRows: LaborRecord[] }) {
               <thead>
                 <tr>
                   <TH>Tax / Expense Name</TH>
-                  <TH right>Amount</TH>
+                  <TH right color={taxColor}>Amount</TH>
                 </tr>
               </thead>
               <tbody>
                 {taxRows.map(([name, amt]) => (
                   <tr key={name} style={{ borderTop: '1px solid var(--border-subtle)' }}>
                     <TD>{name}</TD>
-                    <td style={{ padding: '7px 0', textAlign: 'right', color: 'var(--accent-taxes)', fontSize: 12, whiteSpace: 'nowrap' }}>{currency(amt)}</td>
+                    <td style={{ padding: '7px 0', textAlign: 'right', color: taxColor, fontSize: 12, whiteSpace: 'nowrap' }}>{currency(amt)}</td>
                   </tr>
                 ))}
                 {curData.reimb > 0 && (
@@ -1235,8 +1263,8 @@ function ExpensesPage(_: { laborRows: LaborRecord[] }) {
               </tbody>
               <tfoot>
                 <tr style={{ borderTop: '2px solid var(--border-color)' }}>
-                  <td style={{ padding: '10px 12px 10px 0', fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Subtotal</td>
-                  <td style={{ padding: '10px 0', textAlign: 'right', fontSize: 13, fontWeight: 800, color: 'var(--accent-taxes)' }}>{currency(taxTotal + curData.reimb)}</td>
+                  <td style={{ padding: '10px 12px 10px 0', fontSize: 12, fontWeight: 700, color: subtotalLblColor }}>Subtotal</td>
+                  <td style={{ padding: '10px 0', textAlign: 'right', fontSize: 13, fontWeight: 800, color: taxColor }}>{currency(taxTotal + curData.reimb)}</td>
                 </tr>
               </tfoot>
             </table>
@@ -1272,8 +1300,8 @@ function ExpensesPage(_: { laborRows: LaborRecord[] }) {
                     onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                   >
                     <TD>{formatName(emp.name)}</TD>
-                    <td style={{ padding: '7px 12px 7px 0', textAlign: 'right', color: 'var(--accent-earnings)', fontSize: 12, whiteSpace: 'nowrap' }}>{currency(emp.totalEarnings)}</td>
-                    <td style={{ padding: '7px 12px 7px 0', textAlign: 'right', color: 'var(--accent-taxes)', fontSize: 12, whiteSpace: 'nowrap' }}>{currency(emp.totalTaxes)}</td>
+                    <td style={{ padding: '7px 12px 7px 0', textAlign: 'right', color: laborColor, fontSize: 12, whiteSpace: 'nowrap' }}>{currency(emp.totalEarnings)}</td>
+                    <td style={{ padding: '7px 12px 7px 0', textAlign: 'right', color: taxColor, fontSize: 12, whiteSpace: 'nowrap' }}>{currency(emp.totalTaxes)}</td>
                     <TD right muted>{emp.totalReimb > 0 ? currency(emp.totalReimb) : '—'}</TD>
                     <td style={{ padding: '7px 0', textAlign: 'right', color: 'var(--text-primary)', fontSize: 12, whiteSpace: 'nowrap', fontWeight: 700 }}>{currency(total)}</td>
                     <td style={{ padding: '7px 0 7px 8px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 10 }}>{isExp ? '▲' : '▼'}</td>
@@ -1288,7 +1316,7 @@ function ExpensesPage(_: { laborRows: LaborRecord[] }) {
                               {emp.earnBreakdown.map(([name, amt]) => (
                                 <div key={name} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
                                   <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{name}</span>
-                                  <span style={{ fontSize: 11, color: 'var(--accent-earnings)', fontWeight: 500 }}>{currency(amt)}</span>
+                                  <span style={{ fontSize: 11, color: laborColor, fontWeight: 500 }}>{currency(amt)}</span>
                                 </div>
                               ))}
                             </div>
@@ -1299,7 +1327,7 @@ function ExpensesPage(_: { laborRows: LaborRecord[] }) {
                               {emp.taxBreakdown.map(([name, amt]) => (
                                 <div key={name} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0', borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
                                   <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>{name}</span>
-                                  <span style={{ fontSize: 11, color: 'var(--accent-taxes)', fontWeight: 500 }}>{currency(amt)}</span>
+                                  <span style={{ fontSize: 11, color: taxColor, fontWeight: 500 }}>{currency(amt)}</span>
                                 </div>
                               ))}
                               {emp.totalReimb > 0 && (
@@ -1609,6 +1637,30 @@ export default function DepartmentDashboard() {
   const pipeline = useDataPipeline()
   const [activePage, setActivePage] = useState<PageId>('overview')
 
+  const isProcessing = deptId === '10'
+  const navSections: { heading: string; items: { id: PageId; label: string }[] }[] = [
+    { heading: 'DASHBOARD', items: [{ id: 'overview', label: 'Overview' }] },
+    { heading: 'PEOPLE', items: [
+      { id: 'employees', label: 'Employees' },
+      { id: 'hires',     label: 'Hires & Terminations' },
+    ]},
+    { heading: 'FINANCIALS', items: [
+      { id: 'labor',         label: 'Labor Cost' },
+      ...(!isProcessing ? [{ id: 'wages' as PageId, label: 'Employee Wages' }] : []),
+      { id: 'expenses',      label: 'Expense Types' },
+      { id: 'subscriptions', label: 'Subscriptions' },
+    ]},
+    { heading: 'OPERATIONS', items: [
+      { id: 'hours',    label: 'Hours' },
+      { id: 'overtime', label: 'Overtime' },
+      ...(isProcessing ? [
+        { id: 'units' as PageId, label: 'Units / Loans' },
+        { id: 'loans' as PageId, label: 'Loan Volume' },
+      ] : []),
+    ]},
+    { heading: 'ANALYTICS', items: [{ id: 'statistics', label: 'Statistics' }] },
+  ]
+
   const dept = useMemo(() => DEPARTMENTS.find(d => String(d.id) === deptId), [deptId])
   const deptColor     = dept ? (DEPT_COLORS[dept.code] ?? '#4d7cfe') : '#4d7cfe'
   const deptName      = dept?.name ?? ''
@@ -1627,22 +1679,31 @@ export default function DepartmentDashboard() {
   }, [deptName, deptOrgFilter, pipeline.employees])
 
   const laborRows = useMemo(() => {
-    const ids = new Set(employees.map(e => e.employeeId).filter(Boolean))
-    if (ids.size > 0) return pipeline.labor.filter(l => ids.has(l.employeeId))
     const normD = normDept(deptName)
     const deptLower = deptName.toLowerCase().trim()
     const orgFilterLower = deptOrgFilter.toLowerCase()
-    return pipeline.labor.filter(l => {
-      const orgNorm = normDept(l.orgLevel1 ?? '')
-      const orgLower = (l.orgLevel1 ?? '').toLowerCase().trim()
-      return orgNorm === normD || orgLower === deptLower || orgLower.includes(deptLower) || orgLower.includes(orgFilterLower)
-    })
+    // Prefer filtering by org column embedded in labor records (historical — includes terminated employees).
+    // Falls back to current Employee Listing only when labor file has no org column.
+    const hasOrgInfo = pipeline.labor.some(l => l.orgLevel1 && l.orgLevel1.trim() !== '')
+    if (hasOrgInfo) {
+      return pipeline.labor.filter(l => {
+        const orgNorm = normDept(l.orgLevel1 ?? '')
+        const orgLower = (l.orgLevel1 ?? '').toLowerCase().trim()
+        return orgNorm === normD || orgLower === deptLower || orgLower.includes(deptLower) || orgNorm.includes(normD) || orgLower.includes(orgFilterLower)
+      })
+    }
+    const ids = new Set(employees.map(e => e.employeeId).filter(Boolean))
+    return ids.size > 0 ? pipeline.labor.filter(l => ids.has(l.employeeId)) : []
   }, [deptName, deptOrgFilter, employees, pipeline.labor])
 
   const earningsRows = useMemo(() => {
-    const ids = new Set(employees.map(e => e.employeeId).filter(Boolean))
-    return ids.size > 0 ? pipeline.earnings.filter(e => ids.has(e.employeeId)) : []
-  }, [employees, pipeline.earnings])
+    // Derive IDs from laborRows — already filtered historically by dept org column (or Employee Listing fallback).
+    // EarningsRecord has no orgLevel1, so we piggyback on labor's department membership.
+    const ids = new Set(laborRows.map(l => l.employeeId).filter(Boolean))
+    if (ids.size > 0) return pipeline.earnings.filter(e => ids.has(e.employeeId))
+    const empIds = new Set(employees.map(e => e.employeeId).filter(Boolean))
+    return empIds.size > 0 ? pipeline.earnings.filter(e => empIds.has(e.employeeId)) : []
+  }, [laborRows, employees, pipeline.earnings])
 
   const turnoverRows = useMemo(() => {
     const normD = normDept(deptName)
@@ -1669,11 +1730,12 @@ export default function DepartmentDashboard() {
     ).length
   }, [deptOrgFilter, pipeline.employeeRaw])
 
-  // Employee ID set for this department — used to filter raw labor rows.
-  const deptEmpIds = useMemo(
-    () => new Set(employees.map(e => e.employeeId).filter(Boolean)),
-    [employees]
-  )
+  // Employee ID set — derived from laborRows (historical) for financial overview accuracy.
+  const deptEmpIds = useMemo(() => {
+    const ids = new Set(laborRows.map(l => l.employeeId).filter(Boolean))
+    if (ids.size > 0) return ids
+    return new Set(employees.map(e => e.employeeId).filter(Boolean))
+  }, [laborRows, employees])
 
   // Company tax total read directly from raw labor rows (same column as Expense Types page).
   const companyTaxTotal = useMemo(
@@ -1734,7 +1796,7 @@ export default function DepartmentDashboard() {
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         {/* Sidebar */}
         <aside style={{ width: 220, background: 'var(--sidebar-bg)', borderRight: '1px solid var(--border-color)', flexShrink: 0, overflowY: 'auto', padding: '16px 0' }}>
-          {NAV_SECTIONS.map(section => (
+          {navSections.map(section => (
             <div key={section.heading} style={{ marginBottom: 8 }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sidebar-section-text)', letterSpacing: '0.12em', padding: '8px 16px 4px', textTransform: 'uppercase' }}>
                 {section.heading}
@@ -1775,6 +1837,8 @@ export default function DepartmentDashboard() {
           {activePage === 'hours'         && <HoursPage          earningsRows={earningsRows} />}
           {activePage === 'overtime'      && <OvertimePage       earningsRows={earningsRows} />}
           {activePage === 'statistics'    && <StatisticsPage     employees={employees} earningsRows={earningsRows} laborRows={laborRows} turnoverRows={turnoverRows} />}
+          {activePage === 'units'         && isProcessing        && <ProcUnitsPage />}
+          {activePage === 'loans'         && isProcessing        && <ProcLoanVolumePage />}
         </main>
       </div>
     </div>
@@ -1807,7 +1871,12 @@ function TopBar({ dept, deptColor, onBack }: { dept: { name: string; code: strin
           Live · Q1 2026
         </span>
         {/* Dept label */}
-        <span style={{ fontSize: 12, fontWeight: 600, color: deptColor, background: deptColor + '18', border: `1px solid ${deptColor}33`, padding: '3px 12px', borderRadius: 0 }}>
+        <span style={{
+          fontSize: 12, fontWeight: 600, padding: '3px 12px', borderRadius: 0,
+          color:      isDark ? '#dfe3eb'                    : '#ffffff',
+          background: isDark ? 'rgba(223,227,235,0.12)'    : 'rgba(46,144,250,0.12)',
+          border:     isDark ? '0.5px solid rgba(223,227,235,0.4)' : '0.5px solid rgba(46,144,250,0.4)',
+        }}>
           {dept.name}
         </span>
       </div>
